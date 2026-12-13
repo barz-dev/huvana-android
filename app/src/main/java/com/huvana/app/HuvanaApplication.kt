@@ -15,8 +15,6 @@ class HuvanaApplication : Application() {
 
     val isForeground: Boolean get() = startedCount > 0
 
-    var onForegroundChanged: ((Boolean) -> Unit)? = null
-
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -44,5 +42,8 @@ class HuvanaApplication : Application() {
 
         val isForeground: Boolean
             get() = this::instance.isInitialized && instance.isForeground
+
+        /** Dipanggil saat aplikasi masuk/keluar dari layar (dipakai service). */
+        var onForegroundChanged: ((Boolean) -> Unit)? = null
     }
 }

@@ -178,7 +178,6 @@ fun LyricsModeDialog(
                     ) {
                         item { Spacer(Modifier.height(12.dp)) }
                         itemsIndexed(ayahs) { _, ayah ->
-                            val ayah = ayahs[index]
                             val active = ayah.numberInSurah == activeAyah && activeAyah > 0
                             Column(
                                 modifier = Modifier

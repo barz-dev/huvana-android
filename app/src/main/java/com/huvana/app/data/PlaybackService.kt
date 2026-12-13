@@ -2,8 +2,6 @@ package com.huvana.app.data
 
 import android.app.PendingIntent
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -44,7 +42,6 @@ class PlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val preferences by lazy { AppPreferences(applicationContext) }
     private var autoAdvanceInProgress = false
-    private var artworkBytes: ByteArray? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -169,20 +166,8 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private fun artworkData(): ByteArray? {
-        if (artworkBytes == null) {
-            runCatching {
-                val bmp = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
-                if (bmp != null) {
-                    val out = java.io.ByteArrayOutputStream()
-                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-                    bmp.recycle()
-                    artworkBytes = out.toByteArray()
-                }
-            }
-        }
-        return artworkBytes
-    }
+    private fun artworkUri(): Uri =
+        Uri.parse("android.resource://$packageName/${R.mipmap.ic_launcher}")
 
     private fun continueWithNextSurah(player: Player) {
         if (player.repeatMode != Player.REPEAT_MODE_OFF || autoAdvanceInProgress) return
@@ -291,11 +276,7 @@ class PlaybackService : MediaSessionService() {
                     .setTitle("$surahName · $surahNumber:${audio.ayahNumber}")
                     .setArtist(reciterName)
                     .setAlbumTitle("Huvana · Murottal")
-                    .apply {
-                        artworkData()?.let { data ->
-                            setArtworkData(data, MediaMetadata.MEDIA_TYPE_IMAGE_TYPE_PNG)
-                        }
-                    }
+                    .apply { setArtworkUri(artworkUri()) }
                     .setExtras(extras)
                     .build()
             )

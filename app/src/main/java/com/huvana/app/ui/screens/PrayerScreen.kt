@@ -770,7 +770,9 @@ private fun QiblaCard(city: PrayerCity) {
         }
         sensorReady = registered.isNotEmpty()
         onDispose {
-            registered.forEach { sensorManager.unregisterListener(it) }
+            sensorManager.unregisterListener(rotationListener)
+            sensorManager.unregisterListener(gravityListener)
+            sensorManager.unregisterListener(magneticListener)
         }
     }
 
