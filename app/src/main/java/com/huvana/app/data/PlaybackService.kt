@@ -2,8 +2,11 @@ package com.huvana.app.data
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -15,6 +18,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.huvana.app.HuvanaApplication
 import com.huvana.app.MainActivity
 import com.huvana.app.R
 import kotlinx.coroutines.CancellationException
@@ -40,6 +44,7 @@ class PlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val preferences by lazy { AppPreferences(applicationContext) }
     private var autoAdvanceInProgress = false
+    private var artworkBytes: ByteArray? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -64,12 +69,36 @@ class PlaybackService : MediaSessionService() {
                             continueWithNextSurah(this@apply)
                         }
                     }
+
+                    override fun onEvents(player: Player, events: Player.Events) {
+                        if (events.containsAny(
+                                Player.EVENT_IS_PLAYING_CHANGED,
+                                Player.EVENT_MEDIA_ITEM_TRANSITION,
+                                Player.EVENT_PLAYBACK_STATE_CHANGED
+                            )
+                        ) {
+                            refreshIsland()
+                        }
+                    }
                 })
             }
 
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(openAppPendingIntent())
             .build()
+
+        IslandOverlay.onTogglePlay = {
+            mediaSession?.player?.let { p ->
+                if (p.isPlaying) p.pause() else p.play()
+            }
+        }
+        HuvanaApplication.onForegroundChanged = { foreground ->
+            if (foreground) {
+                IslandOverlay.hide(this)
+            } else {
+                refreshIsland()
+            }
+        }
 
         val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
             .setChannelId(CHANNEL_ID)
@@ -97,12 +126,62 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        HuvanaApplication.onForegroundChanged = null
+        IslandOverlay.onTogglePlay = null
+        IslandOverlay.hide(this)
         mediaSession?.run {
             player.release()
             release()
         }
         mediaSession = null
         super.onDestroy()
+    }
+
+    /** Tampilkan/sembunyikan island overlay sesuai status pemutaran. */
+    private fun refreshIsland() {
+        val player = mediaSession?.player ?: return
+        val shouldShow = preferences.islandEnabled &&
+            IslandOverlay.canDraw(this) &&
+            !HuvanaApplication.isForeground &&
+            player.mediaItemCount > 0 &&
+            player.playbackState != Player.STATE_IDLE
+        if (!shouldShow) {
+            if (IslandOverlay.isAttached()) IslandOverlay.hide(this)
+            return
+        }
+        val item = player.currentMediaItem ?: return
+        IslandOverlay.show(this, item.mediaMetadata.title?.toString() ?: "Huvana", player.isPlaying)
+        val extras = item.mediaMetadata.extras
+        val surah = extras?.getInt(SurahAudioPlayer.EXTRA_SURAH, 0) ?: 0
+        val ayah = extras?.getInt(SurahAudioPlayer.EXTRA_AYAH, 0) ?: 0
+        if (surah in 1..114 && ayah > 0) {
+            serviceScope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        QuranRepository.getSurah(this@PlaybackService, surah)
+                            .ayahs.firstOrNull { it.numberInSurah == ayah }?.arabic
+                    }.getOrNull()
+                }
+                if (IslandOverlay.isAttached()) IslandOverlay.setVerse(text)
+            }
+        } else {
+            IslandOverlay.setVerse(null)
+        }
+    }
+
+    private fun artworkData(): ByteArray? {
+        if (artworkBytes == null) {
+            runCatching {
+                val bmp = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
+                if (bmp != null) {
+                    val out = java.io.ByteArrayOutputStream()
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    bmp.recycle()
+                    artworkBytes = out.toByteArray()
+                }
+            }
+        }
+        return artworkBytes
     }
 
     private fun continueWithNextSurah(player: Player) {
@@ -209,9 +288,14 @@ class PlaybackService : MediaSessionService() {
             .setMediaId("$surahNumber:$reciterId:${audio.ayahNumber}")
             .setMediaMetadata(
                 MediaMetadata.Builder()
-                    .setTitle("$surahName $surahNumber:${audio.ayahNumber} · $reciterName")
-                    .setArtist("Huvana · Murottal")
-                    .setAlbumTitle("Surah $surahName")
+                    .setTitle("$surahName · $surahNumber:${audio.ayahNumber}")
+                    .setArtist(reciterName)
+                    .setAlbumTitle("Huvana · Murottal")
+                    .apply {
+                        artworkData()?.let { data ->
+                            setArtworkData(data, MediaMetadata.MEDIA_TYPE_IMAGE_TYPE_PNG)
+                        }
+                    }
                     .setExtras(extras)
                     .build()
             )
@@ -236,9 +320,9 @@ class PlaybackService : MediaSessionService() {
             .setMediaId("$surahNumber:$reciterId:0")
             .setMediaMetadata(
                 MediaMetadata.Builder()
-                    .setTitle("$surahName · $reciterName")
-                    .setArtist("Huvana · Murottal")
-                    .setAlbumTitle("Surah $surahName")
+                    .setTitle("$surahName · Surah penuh")
+                    .setArtist(reciterName)
+                    .setAlbumTitle("Huvana · Murottal")
                     .setExtras(extras)
                     .build()
             )

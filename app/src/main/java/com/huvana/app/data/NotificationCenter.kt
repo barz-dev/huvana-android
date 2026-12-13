@@ -34,6 +34,7 @@ object NotificationCenter {
     const val DOWNLOAD_CHANNEL_ID = "huvana_audio_downloads"
     const val PRAYER_CHANNEL_ID = "huvana_prayer_adhan_v1"
     const val PRAYER_REMINDER_CHANNEL_ID = "huvana_prayer_reminders_v1"
+    const val MISS_YOU_CHANNEL_ID = "huvana_miss_you"
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -65,7 +66,12 @@ object NotificationCenter {
                     PRAYER_REMINDER_CHANNEL_ID,
                     "Pengingat Salat",
                     NotificationManager.IMPORTANCE_HIGH
-                ).apply { description = "Pengingat sebelum waktu salat masuk" }
+                ).apply { description = "Pengingat sebelum waktu salat masuk" },
+                NotificationChannel(
+                    MISS_YOU_CHANNEL_ID,
+                    "Pengingat Kangen",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply { description = "Pesan hangat saat Huvana lama tidak dibuka" }
             )
         )
     }

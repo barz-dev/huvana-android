@@ -2,24 +2,32 @@
 
 Source code aplikasi Android Huvana: Al-Qur'an digital untuk membaca dengan tenang, mendengarkan murottal, dan menjaga ritme mengaji.
 
-Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangkan dari basis kode Quriva (MIT) dengan identitas dan pengalaman pengguna baru: palet near-black dan warm ivory dengan aksen amber/gold, onboarding perkenalan, dan arah pembaruan dalam aplikasi ke rilis Huvana.
+Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangkan dari basis kode Quriva (MIT) dengan identitas baru: logo chibi, 7 gaya visual, Mode Lirik ala pemutar musik, dan Island overlay.
 
 ## Status
 
 | Komponen | Status |
 |---|---|
-| APK debug (CI otomatis) | Dibangun di setiap push oleh GitHub Actions |
-| APK + AAB release | Dibangun otomatis saat tag `v*` di-push, langsung masuk GitHub Release |
-| Rilis pertama | v0.1.0 — tahap pengujian awal |
+| Repo ini | Source code saja — **tidak ada release di sini** |
+| APK + AAB | Dirilis di repo utama [barz-dev/Huvana](https://github.com/barz-dev/Huvana/releases) |
+| CI | Build otomatis (APK + AAB) di setiap push, hasil sebagai artifact GitHub Actions |
 
 ## Fitur
 
 - Baca Al-Qur'an 114 surah dan 30 juz, teks Utsmani + terjemahan Indonesia, offline
 - Tajwid berwarna, kata per kata, transliterasi, tafsir (quran.com API v4)
-- Murottal per ayat dengan pilihan qari, highlight ayat aktif, latar belakang (Media3 + MediaSession), unduh per surah
-- Timer Ngaji (sleep timer), bookmark, catatan, hafalan, khatam, streak harian
-- Jadwal salat offline 29 kota + adzan + pengingat, kiblat, kalender Islam, doa & dzikir, widget beranda
-- Onboarding saat pertama dibuka (dapat diulang lewat Pengaturan, Panduan Huvana)
+- Murottal per ayat, pilihan qari, latar belakang (Media3 + MediaSession), unduh per surah
+- **Mode Lirik**: ayat yang sedang diputar tampil besar dan terang, ayat lain diredupkan, gulir otomatis — ketuk ayat untuk lompat (ala lirik Spotify)
+- **Island Huvana**: pil mengambang ala dynamic island saat murottal diputar di luar aplikasi; ketuk untuk mengembang dan melihat teks ayat
+- **Lockscreen ala pemutar musik**: metadata per ayat (judul surah:ayat, qari, artwork) tampil di kontrol media layar kunci
+- **7 gaya visual**: Huvana Night, Ivory Dawn, Neo Brutalism, Liquid Glass, Masjid Malam, Sakura, Mushaf Paper — masing-masing punya varian terang & gelap
+- **Pengingat kangen**: notifikasi lucu saat aplikasi lama tidak dibuka (12 jam, 1 hari, 2 hari, 3 hari, 1 minggu, 2 minggu — pesan berganti-ganti)
+- Kiblat dengan kompas tahan-banting: fallback magnetometer, koreksi deklinasi utara sejati, remap orientasi layar, kalibrasi angka-8
+- Timer Ngaji, bookmark, catatan, hafalan, khatam, streak harian
+- Jadwal salat offline 29 kota + adzan + pengingat, kalender Islam, doa & dzikir, widget beranda (jam + salat berikutnya + hijriah)
+- Share ayat dengan footer "Download aplikasi Huvana gratis — https://barz.web.id"
+- Cek pembaruan dalam aplikasi ke rilis GitHub repo Huvana
+- Onboarding pendek 3 halaman, hanya muncul sekali (dapat diulang lewat Pengaturan)
 
 ## Requirement
 
@@ -35,30 +43,7 @@ Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangk
 ./gradlew :app:bundleRelease      # AAB release
 ```
 
-APK debug ada di `app/build/outputs/apk/debug/`, APK release di `app/build/outputs/apk/release/`.
+## Catatan
 
-## CI/CD
-
-- `android-build.yml` — build APK debug di setiap push/PR, hasilnya tersedia sebagai artifact `Huvana-debug-apk`.
-- `android-release.yml` — saat tag `v*` di-push: build APK + AAB, ganti nama sesuai versi (contoh `Huvana-v0.1.0-android.apk`), buat checksum SHA-256, dan unggah ke GitHub Release.
-
-Rilis awal memakai debug-signing (pendekatan side-load open source, sama seperti basis Quriva). Keystore release resmi menyusul via secret CI — tidak pernah disimpan di repositori.
-
-## Struktur
-
-```
-app/src/main/java/com/huvana/app/
-  data/     repository, API quran.com, audio player & service, preferences, worker
-  model/    model domain
-  ui/       scaffold, layar, sheet, komponen, tema
-  widget/   provider widget beranda
-app/src/main/assets/   data Quran offline, konten Islami, lisensi pihak ketiga
-```
-
-## Atribusi
-
-Basis kode: Quriva (LT-SYAII, MIT). Data Quran dan audio: quran.com API v4. Font Arab: Amiri (SIL OFL). Suara adzan: Azan.ogg (CC BY-SA 4.0). Asmaul Husna: asmaul-husna-api (ekel.dev).
-
-## Lisensi
-
-MIT — lihat [LICENSE](LICENSE). Pemberitahuan hak cipta Quriva dipertahankan sesuai ketentuan lisensi asal.
+- Release APK/AAB tidak dibuat di repo ini agar repo tetap bersih berisi source code.
+- Basis kode diwarisi dari [Quriva](https://github.com/LT-SYAII/quriva) (MIT) — lihat LICENSE untuk atribusi.

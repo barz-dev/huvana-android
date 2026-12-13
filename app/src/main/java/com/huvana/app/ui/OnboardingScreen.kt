@@ -1,5 +1,6 @@
 package com.huvana.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -26,52 +26,35 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.huvana.app.R
 import kotlinx.coroutines.launch
 
 private data class OnboardingPage(
     val title: String,
-    val body: String,
-    val glyph: String
+    val body: String
+)
+
+private val OnboardingPages = listOf(
+    OnboardingPage(
+        "Halo, gua Huvana",
+        "Al-Qur'an, murottal, dan pengingat yang nggak ngebebani. Nggak perlu akun, nggak perlu setup panjang. Buka, baca, kelar."
+    ),
+    OnboardingPage(
+        "Baca sambil dengerin",
+        "Terjemahan Indonesia, tajwid berwarna, murottal per ayat. Berhenti di ayat 47 malam ini? Besok lanjut dari situ lagi."
+    ),
+    OnboardingPage(
+        "Yang penting konsisten",
+        "Pengingat di sini santai, bukan menghakimi. Semua notifikasi bisa dimatikan kapan aja dari Pengaturan. Sampai jumpa tiap hari."
+    )
 )
 
 @Composable
 fun HuvanaOnboarding(onFinish: () -> Unit) {
-    val pages = listOf(
-        OnboardingPage(
-            "Selamat datang di Huvana",
-            "Aplikasi Al-Qur'an untuk membaca dengan tenang, mendengarkan murottal, dan menjaga ritme mengaji kamu.",
-            "١"
-        ),
-        OnboardingPage(
-            "Baca Al-Qur'an",
-            "114 surah dan 30 juz dengan terjemahan Indonesia, tajwid berwarna, bookmark, serta lanjutkan bacaan dari posisi terakhir.",
-            "٢"
-        ),
-        OnboardingPage(
-            "Dengarkan murottal",
-            "Pilih qari favorit, putar murottal dengan kontrol lengkap, dan biarkan audio tetap berjalan saat layar mati atau berpindah aplikasi.",
-            "٣"
-        ),
-        OnboardingPage(
-            "Baca sambil mendengarkan",
-            "Sorotan ayat mengikuti audio yang sedang diputar, sehingga mudah menyimak, mengulang, dan berpindah ke ayat tertentu.",
-            "٤"
-        ),
-        OnboardingPage(
-            "Timer Ngaji",
-            "Atur durasi mengaji atau aktifkan timer agar audio berhenti otomatis setelah waktu yang kamu tentukan, bahkan saat layar terkunci.",
-            "٥"
-        ),
-        OnboardingPage(
-            "Mulai",
-            "Semua fitur utama dapat dipakai tanpa perlu membuat akun. Pengenalan ini bisa dibuka lagi lewat menu Panduan Huvana di Pengaturan.",
-            "٦"
-        )
-    )
-
-    val pagerState = rememberPagerState(pageCount = { pages.size })
+    val pagerState = rememberPagerState(pageCount = { OnboardingPages.size })
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
 
@@ -83,25 +66,25 @@ fun HuvanaOnboarding(onFinish: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { index ->
-                val page = pages[index]
+                val page = OnboardingPages[index]
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = page.glyph,
-                        style = MaterialTheme.typography.displayLarge,
-                        color = colors.primary
+                    Image(
+                        painter = painterResource(R.drawable.chibi_onboarding),
+                        contentDescription = null,
+                        modifier = Modifier.size(190.dp)
                     )
-                    Spacer(Modifier.height(28.dp))
+                    Spacer(Modifier.height(26.dp))
                     Text(
                         text = page.title,
                         style = MaterialTheme.typography.headlineMedium,
                         textAlign = TextAlign.Center,
                         color = colors.onBackground
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
                     Text(
                         text = page.body,
                         style = MaterialTheme.typography.bodyLarge,
@@ -112,7 +95,7 @@ fun HuvanaOnboarding(onFinish: () -> Unit) {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(pages.size) { i ->
+                repeat(OnboardingPages.size) { i ->
                     Box(
                         modifier = Modifier
                             .size(10.dp)
@@ -127,8 +110,10 @@ fun HuvanaOnboarding(onFinish: () -> Unit) {
             Spacer(Modifier.height(28.dp))
             Button(
                 onClick = {
-                    if (pagerState.currentPage < pages.lastIndex) {
-                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                    if (pagerState.currentPage < OnboardingPages.lastIndex) {
+                        scope.launch {
+                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                        }
                     } else {
                         onFinish()
                     }
@@ -143,15 +128,16 @@ fun HuvanaOnboarding(onFinish: () -> Unit) {
                 )
             ) {
                 Text(
-                    if (pagerState.currentPage < pages.lastIndex) "Lanjut" else "Mulai menggunakan Huvana",
+                    if (pagerState.currentPage < OnboardingPages.lastIndex) "Lanjut" else "Mulai pakai Huvana",
                     style = MaterialTheme.typography.titleMedium
                 )
             }
             Spacer(Modifier.height(10.dp))
-            if (pagerState.currentPage < pages.lastIndex) {
-                TextButton(onClick = onFinish) {
-                    Text("Lewati", color = colors.onSurfaceVariant)
-                }
+            TextButton(onClick = onFinish) {
+                Text(
+                    if (pagerState.currentPage < OnboardingPages.lastIndex) "Lewati, gua udah paham" else "Tutup",
+                    color = colors.onSurfaceVariant
+                )
             }
             Spacer(Modifier.height(16.dp))
         }

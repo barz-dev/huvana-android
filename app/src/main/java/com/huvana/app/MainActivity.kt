@@ -14,6 +14,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.mutableIntStateOf
 import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.AppUpdateWorker
+import com.huvana.app.data.InactivityReminder
 import com.huvana.app.data.NotificationCenter
 import com.huvana.app.data.PrayerReminderScheduler
 import com.huvana.app.data.ReminderScheduler
@@ -40,6 +41,8 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra(EXTRA_CHECK_UPDATE)
         }
         preferences = AppPreferences(applicationContext)
+        preferences.markOpenNow()
+        InactivityReminder.ensureScheduled(this)
         NotificationCenter.createChannels(this)
         PrayerReminderScheduler.reschedule(this)
         AppUpdateWorker.schedule(this)
@@ -64,6 +67,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        preferences.markOpenNow()
         AppUpdateWorker.runNow(this)
         HuvanaWidgetProvider.updateAll(this)
         requestNotificationPermissionOnce()

@@ -5,6 +5,7 @@ import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.GeomagneticField
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -12,6 +13,7 @@ import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -62,6 +64,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -628,42 +631,155 @@ private fun QiblaCard(city: PrayerCity) {
     val sensorManager = remember(context) {
         context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     }
-    val rotationSensor = remember(sensorManager) {
+    val rotationVectorSensor = remember(sensorManager) {
         sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
     }
-    var heading by remember { mutableFloatStateOf(0f) }
-    var sensorReady by remember { mutableStateOf(rotationSensor != null) }
+    val gravitySensor = remember(sensorManager) {
+        sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    }
+    val magneticSensor = remember(sensorManager) {
+        sensorManager?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+    }
+    val displayRotation = remember(context) {
+        runCatching {
+            @Suppress("DEPRECATION")
+            (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
+                ?.defaultDisplay?.rotation
+        }.getOrNull() ?: android.view.Surface.ROTATION_0
+    }
+    var heading by remember { mutableFloatStateOf(Float.NaN) }
+    var sensorReady by remember { mutableStateOf(false) }
+    var sensorAccuracy by remember { mutableIntStateOf(SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM) }
     val qibla = remember(city) { PrayerTimes.qiblaBearing(city.latitude, city.longitude) }
 
-    DisposableEffect(sensorManager, rotationSensor, city.id) {
-        if (sensorManager == null || rotationSensor == null) {
+    DisposableEffect(sensorManager, city.id) {
+        if (sensorManager == null ||
+            (rotationVectorSensor == null && (gravitySensor == null || magneticSensor == null))
+        ) {
             sensorReady = false
             return@DisposableEffect onDispose { }
         }
+
         val matrix = FloatArray(9)
+        val remapped = FloatArray(9)
         val orientation = FloatArray(3)
-        val listener = object : SensorEventListener {
+        var gravityValues: FloatArray? = null
+        var magneticValues: FloatArray? = null
+        var lastUpdateMs = 0L
+
+        val declination = GeomagneticField(
+            city.latitude.toFloat(),
+            city.longitude.toFloat(),
+            0f,
+            System.currentTimeMillis()
+        ).declination.toDouble()
+
+        fun updateHeading(rawAzimuthDegrees: Double) {
+            val deg = ((rawAzimuthDegrees + declination) + 360.0) % 360.0
+            if (heading.isNaN()) {
+                heading = deg.toFloat()
+            } else {
+                val delta = ((deg - heading + 540.0) % 360.0 - 180.0).toFloat()
+                heading = (heading + delta * 0.25f + 360f) % 360f
+            }
+        }
+
+        fun orientationFromMatrix(): Boolean {
+            val ok = when (displayRotation) {
+                android.view.Surface.ROTATION_90 -> SensorManager.remapCoordinateSystem(
+                    matrix, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, remapped
+                )
+                android.view.Surface.ROTATION_180 -> SensorManager.remapCoordinateSystem(
+                    matrix, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, remapped
+                )
+                android.view.Surface.ROTATION_270 -> SensorManager.remapCoordinateSystem(
+                    matrix, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remapped
+                )
+                else -> SensorManager.remapCoordinateSystem(
+                    matrix, SensorManager.AXIS_X, SensorManager.AXIS_Z, remapped
+                )
+            }
+            if (!ok) return false
+            SensorManager.getOrientation(remapped, orientation)
+            if (orientation[0].isNaN()) return false
+            updateHeading(Math.toDegrees(orientation[0].toDouble()))
+            return true
+        }
+
+        fun computePair() {
+            val gravity = gravityValues ?: return
+            val magnetic = magneticValues ?: return
+            if (SensorManager.getRotationMatrix(matrix, null, gravity, magnetic)) {
+                sensorReady = orientationFromMatrix()
+            }
+        }
+
+        val rotationListener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
+                val now = System.currentTimeMillis()
+                if (now - lastUpdateMs < 16) return
+                lastUpdateMs = now
                 SensorManager.getRotationMatrixFromVector(matrix, event.values)
-                SensorManager.getOrientation(matrix, orientation)
-                val raw = ((Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0).toFloat()
-                val delta = ((raw - heading + 540f) % 360f) - 180f
-                heading = (heading + delta * 0.18f + 360f) % 360f
+                sensorReady = orientationFromMatrix()
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+                sensorAccuracy = accuracy
+            }
+        }
+        val gravityListener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val values = gravityValues ?: FloatArray(3).also { gravityValues = it }
+                for (i in 0..2) values[i] = values[i] * 0.8f + event.values[i] * 0.2f
+                computePair()
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        sensorReady = sensorManager.registerListener(
-            listener,
-            rotationSensor,
-            SensorManager.SENSOR_DELAY_UI
-        )
-        onDispose { sensorManager.unregisterListener(listener) }
+        val magneticListener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val values = magneticValues ?: FloatArray(3).also { magneticValues = it }
+                for (i in 0..2) values[i] = values[i] * 0.8f + event.values[i] * 0.2f
+                computePair()
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+
+        val registered = ArrayList<Sensor>()
+        if (rotationVectorSensor != null &&
+            sensorManager.registerListener(
+                rotationListener,
+                rotationVectorSensor,
+                SensorManager.SENSOR_DELAY_UI
+            )
+        ) {
+            registered.add(rotationVectorSensor)
+        }
+        if (registered.isEmpty()) {
+            gravitySensor?.let {
+                if (sensorManager.registerListener(gravityListener, it, SensorManager.SENSOR_DELAY_UI)) {
+                    registered.add(it)
+                }
+            }
+            magneticSensor?.let {
+                if (sensorManager.registerListener(magneticListener, it, SensorManager.SENSOR_DELAY_UI)) {
+                    registered.add(it)
+                }
+            }
+        }
+        sensorReady = registered.isNotEmpty()
+        onDispose {
+            registered.forEach { sensorManager.unregisterListener(it) }
+        }
     }
 
     val rounded = qibla.roundToInt()
-    val angleToQibla = ((qibla - heading + 540.0) % 360.0) - 180.0
+    val safeHeading = if (heading.isNaN()) 0f else heading
+    val angleToQibla = ((qibla - safeHeading + 540.0) % 360.0) - 180.0
     val aligned = sensorReady && abs(angleToQibla) <= 4.0
+    val needsCalibration = sensorReady &&
+        sensorAccuracy < SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -718,7 +834,7 @@ private fun QiblaCard(city: PrayerCity) {
                         center = center,
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
                     )
-                    rotate(-heading, center) {
+                    rotate(-safeHeading, center) {
                         for (i in 0 until 24) {
                             val angle = i * 15f
                             val long = i % 6 == 0
@@ -820,6 +936,16 @@ private fun QiblaCard(city: PrayerCity) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (needsCalibration) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Kompas belum akurat. Kalibrasi: goyangkan ponsel membentuk angka 8 di udara.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

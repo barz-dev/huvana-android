@@ -85,6 +85,7 @@ import com.huvana.app.model.Ayah
 import com.huvana.app.model.SurahDetail
 import com.huvana.app.model.SurahMeta
 import com.huvana.app.ui.AudioSheet
+import com.huvana.app.ui.LyricsModeDialog
 import com.huvana.app.ui.components.GlassPill
 import com.huvana.app.ui.components.LiquidGlass
 import com.huvana.app.ui.ReaderUiState
@@ -148,6 +149,7 @@ fun ReaderScreen(
     val scope = rememberCoroutineScope()
 
     var audioSheetTarget by remember { mutableStateOf<Triple<Int, String, Int>?>(null) }
+    var showLyrics by remember { mutableStateOf(false) }
     var tafsirAyah by remember { mutableStateOf<Int?>(null) }
     var noteAyah by remember { mutableStateOf<Int?>(null) }
     var shareImageAyah by remember { mutableStateOf<Ayah?>(null) }
@@ -272,6 +274,7 @@ fun ReaderScreen(
                     isPlaying = audioPlayer.isPlaying,
                     isBuffering = audioPlayer.isBuffering,
                     onToggle = audioPlayer::toggle,
+                    onLyrics = { showLyrics = true },
                     onOpen = {
                         val number = audioPlayer.activeSurahNumber
                         val name = audioPlayer.activeSurahName
@@ -433,7 +436,19 @@ fun ReaderScreen(
             ayahCount = currentAudioTarget.third,
             player = audioPlayer,
             prefs = prefs,
+            onOpenLyrics = {
+                audioSheetTarget = null
+                showLyrics = true
+            },
             onDismiss = { audioSheetTarget = null }
+        )
+    }
+
+    if (showLyrics) {
+        LyricsModeDialog(
+            prefs = prefs,
+            player = audioPlayer,
+            onDismiss = { showLyrics = false }
         )
     }
 
@@ -738,6 +753,7 @@ private fun NowPlayingBar(
     isPlaying: Boolean,
     isBuffering: Boolean,
     onToggle: () -> Unit,
+    onLyrics: () -> Unit,
     onOpen: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -787,6 +803,14 @@ private fun NowPlayingBar(
                     color = colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onLyrics, modifier = Modifier.size(44.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_book_open),
+                    contentDescription = "Mode lirik",
+                    tint = colors.onBackground,
+                    modifier = Modifier.size(21.dp)
                 )
             }
             IconButton(onClick = onToggle, modifier = Modifier.size(44.dp)) {
@@ -1095,7 +1119,8 @@ private fun copyAyah(context: Context, detail: SurahDetail, ayah: Ayah) {
 
 private fun shareAyah(context: Context, detail: SurahDetail, ayah: Ayah) {
     val text = buildAyahText(detail, ayah) +
-        "\n\nhttps://quran.com/${detail.meta.number}/${ayah.numberInSurah}"
+        "\n\nhttps://quran.com/${detail.meta.number}/${ayah.numberInSurah}" +
+        "\n\nDownload aplikasi Huvana gratis\nhttps://barz.web.id"
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, "${detail.meta.latinName} ${detail.meta.number}:${ayah.numberInSurah}")
@@ -1247,6 +1272,11 @@ private fun shareAyahImage(
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "QS. ${detail.meta.latinName} : ${ayah.numberInSurah}" +
+                    "\n\nDownload aplikasi Huvana gratis\nhttps://barz.web.id"
+            )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(intent, "Bagikan kartu ayat"))

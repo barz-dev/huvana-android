@@ -100,6 +100,16 @@ val HuvanaTypography = Typography(
     )
 )
 
+/** Tujuh gaya visual Huvana. Semua gaya punya varian terang dan gelap. */
+data class HuvanaStyle(
+    val key: String,
+    val label: String,
+    val description: String,
+    val light: ColorScheme,
+    val dark: ColorScheme,
+    val shapes: Shapes = HuvanaShapes
+)
+
 val HuvanaShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
     small = RoundedCornerShape(14.dp),
@@ -108,32 +118,23 @@ val HuvanaShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp)
 )
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFFA96E2C),
-    onPrimary = Color(0xFFFFF8EC),
-    primaryContainer = Color(0xFFF0DFC3),
-    onPrimaryContainer = Color(0xFF3D2E14),
-    secondary = Color(0xFF6B6252),
-    onSecondary = Color(0xFFFFF8EC),
-    secondaryContainer = Color(0xFFE9E0CE),
-    onSecondaryContainer = Color(0xFF2A2419),
-    tertiary = Color(0xFF7B7567),
-    onTertiary = Color(0xFFFFFFFF),
-    background = Color(0xFFF7F3EA),
-    onBackground = Color(0xFF1C1812),
-    surface = Color(0xFFFDFBF5),
-    onSurface = Color(0xFF1C1812),
-    surfaceVariant = Color(0xFFEFE9DB),
-    onSurfaceVariant = Color(0xFF57503F),
-    outline = Color(0xFF847B66),
-    outlineVariant = Color(0xFFCFC7B4),
-    inverseSurface = Color(0xFF1C1812),
-    inverseOnSurface = Color(0xFFF7F3EA),
-    error = Color(0xFFB3553F),
-    onError = Color(0xFFFFF4F0)
+private val BrutalShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(10.dp),
+    extraLarge = RoundedCornerShape(12.dp)
 )
 
-private val DarkColors = darkColorScheme(
+private val GlassShapes = Shapes(
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(20.dp),
+    medium = RoundedCornerShape(26.dp),
+    large = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(44.dp)
+)
+
+private val HuvanaNightDark = darkColorScheme(
     primary = Color(0xFFE3A455),
     onPrimary = Color(0xFF1F150A),
     primaryContainer = Color(0xFF3A2E1D),
@@ -158,14 +159,381 @@ private val DarkColors = darkColorScheme(
     onError = Color(0xFF2B120C)
 )
 
+private val HuvanaNightLight = lightColorScheme(
+    primary = Color(0xFFA96E2C),
+    onPrimary = Color(0xFFFFF8EC),
+    primaryContainer = Color(0xFFF0DFC3),
+    onPrimaryContainer = Color(0xFF3D2E14),
+    secondary = Color(0xFF6B6252),
+    onSecondary = Color(0xFFFFF8EC),
+    secondaryContainer = Color(0xFFE9E0CE),
+    onSecondaryContainer = Color(0xFF2A2419),
+    tertiary = Color(0xFF7B7567),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFF7F3EA),
+    onBackground = Color(0xFF1C1812),
+    surface = Color(0xFFFDFBF5),
+    onSurface = Color(0xFF1C1812),
+    surfaceVariant = Color(0xFFEFE9DB),
+    onSurfaceVariant = Color(0xFF57503F),
+    outline = Color(0xFF847B66),
+    outlineVariant = Color(0xFFCFC7B4),
+    inverseSurface = Color(0xFF1C1812),
+    inverseOnSurface = Color(0xFFF7F3EA),
+    error = Color(0xFFB3553F),
+    onError = Color(0xFFFFF4F0)
+)
+
+private val IvoryDawnLight = lightColorScheme(
+    primary = Color(0xFFC27E33),
+    onPrimary = Color(0xFFFFF9F0),
+    primaryContainer = Color(0xFFF6E3C4),
+    onPrimaryContainer = Color(0xFF40301A),
+    secondary = Color(0xFF75694F),
+    onSecondary = Color(0xFFFFF9F0),
+    secondaryContainer = Color(0xFFEDE3C9),
+    onSecondaryContainer = Color(0xFF2B2518),
+    tertiary = Color(0xFF8A7B62),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFFBF6EC),
+    onBackground = Color(0xFF1F1A11),
+    surface = Color(0xFFFFFCF4),
+    onSurface = Color(0xFF1F1A11),
+    surfaceVariant = Color(0xFFF2ECDC),
+    onSurfaceVariant = Color(0xFF5D543E),
+    outline = Color(0xFF90855E),
+    outlineVariant = Color(0xFFD6CCB4),
+    inverseSurface = Color(0xFF1F1A11),
+    inverseOnSurface = Color(0xFFFBF6EC),
+    error = Color(0xFFBA5340),
+    onError = Color(0xFFFFF4F0)
+)
+
+private val IvoryDawnDark = darkColorScheme(
+    primary = Color(0xFFE8B06A),
+    onPrimary = Color(0xFF241A0C),
+    primaryContainer = Color(0xFF43341E),
+    onPrimaryContainer = Color(0xFFF8EBD4),
+    secondary = Color(0xFFCFC2A8),
+    onSecondary = Color(0xFF262013),
+    secondaryContainer = Color(0xFF322B1D),
+    onSecondaryContainer = Color(0xFFF1E9D9),
+    tertiary = Color(0xFF948B79),
+    onTertiary = Color(0xFF1C1A15),
+    background = Color(0xFF191512),
+    onBackground = Color(0xFFF4ECDD),
+    surface = Color(0xFF221D18),
+    onSurface = Color(0xFFF4ECDD),
+    surfaceVariant = Color(0xFF2C261E),
+    onSurfaceVariant = Color(0xFFBEB49E),
+    outline = Color(0xFF544B39),
+    outlineVariant = Color(0xFF342E23),
+    inverseSurface = Color(0xFFF4ECDD),
+    inverseOnSurface = Color(0xFF171310),
+    error = Color(0xFFE37A66),
+    onError = Color(0xFF2E130C)
+)
+
+private val BrutalLight = lightColorScheme(
+    primary = Color(0xFFFFC531),
+    onPrimary = Color(0xFF14100A),
+    primaryContainer = Color(0xFFFFE28A),
+    onPrimaryContainer = Color(0xFF14100A),
+    secondary = Color(0xFFFF6B9D),
+    onSecondary = Color(0xFF14100A),
+    secondaryContainer = Color(0xFFFFC7D9),
+    onSecondaryContainer = Color(0xFF14100A),
+    tertiary = Color(0xFF2AA198),
+    onTertiary = Color(0xFFF4FFFD),
+    background = Color(0xFFFFF3D6),
+    onBackground = Color(0xFF14100A),
+    surface = Color(0xFFFFFDF4),
+    onSurface = Color(0xFF14100A),
+    surfaceVariant = Color(0xFFFFE9B8),
+    onSurfaceVariant = Color(0xFF4A3A15),
+    outline = Color(0xFF14100A),
+    outlineVariant = Color(0xFFD9C08A),
+    inverseSurface = Color(0xFF14100A),
+    inverseOnSurface = Color(0xFFFFF3D6),
+    error = Color(0xFFE23D28),
+    onError = Color(0xFFFFF6F3)
+)
+
+private val BrutalDark = darkColorScheme(
+    primary = Color(0xFFFFC531),
+    onPrimary = Color(0xFF14100A),
+    primaryContainer = Color(0xFF3A2F10),
+    onPrimaryContainer = Color(0xFFFFE9B0),
+    secondary = Color(0xFFFF8FB4),
+    onSecondary = Color(0xFF14100A),
+    secondaryContainer = Color(0xFF3E1B29),
+    onSecondaryContainer = Color(0xFFFFD3E2),
+    tertiary = Color(0xFF3EC6B6),
+    onTertiary = Color(0xFF0A1614),
+    background = Color(0xFF171208),
+    onBackground = Color(0xFFFFF3D6),
+    surface = Color(0xFF20180A),
+    onSurface = Color(0xFFFFF3D6),
+    surfaceVariant = Color(0xFF2C2210),
+    onSurfaceVariant = Color(0xFFF3E5C2),
+    outline = Color(0xFF3D3317),
+    outlineVariant = Color(0xFF2C2412),
+    inverseSurface = Color(0xFFFFF3D6),
+    inverseOnSurface = Color(0xFF171208),
+    error = Color(0xFFFF6B54),
+    onError = Color(0xFF2B0D06)
+)
+
+private val GlassLight = lightColorScheme(
+    primary = Color(0xFF2F7FD1),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD3E7FA),
+    onPrimaryContainer = Color(0xFF0B2B4C),
+    secondary = Color(0xFF4E5A66),
+    onSecondary = Color(0xFFF8FBFE),
+    secondaryContainer = Color(0xFFE2EAF1),
+    onSecondaryContainer = Color(0xFF1B2731),
+    tertiary = Color(0xFF6C7A87),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFEAF1F7),
+    onBackground = Color(0xFF101920),
+    surface = Color(0xFFF8FBFE),
+    onSurface = Color(0xFF101920),
+    surfaceVariant = Color(0xFFDFE9F2),
+    onSurfaceVariant = Color(0xFF3E4C59),
+    outline = Color(0xFF8FA3B5),
+    outlineVariant = Color(0xFFC3D2DF),
+    inverseSurface = Color(0xFF101920),
+    inverseOnSurface = Color(0xFFEAF1F7),
+    error = Color(0xFFB3493E),
+    onError = Color(0xFFFFF4F2)
+)
+
+private val GlassDark = darkColorScheme(
+    primary = Color(0xFF79C0FF),
+    onPrimary = Color(0xFF04121F),
+    primaryContainer = Color(0xFF153450),
+    onPrimaryContainer = Color(0xFFD6EAFF),
+    secondary = Color(0xFF9FB1C1),
+    onSecondary = Color(0xFF0B1218),
+    secondaryContainer = Color(0xFF1D2935),
+    onSecondaryContainer = Color(0xFFE2EBF3),
+    tertiary = Color(0xFF7D8E9D),
+    onTertiary = Color(0xFF0A1015),
+    background = Color(0xFF0A0F14),
+    onBackground = Color(0xFFE6EEF5),
+    surface = Color(0xFF111820),
+    onSurface = Color(0xFFE6EEF5),
+    surfaceVariant = Color(0xFF17212C),
+    onSurfaceVariant = Color(0xFFAEBECB),
+    outline = Color(0xFF2A3A4A),
+    outlineVariant = Color(0xFF1B2836),
+    inverseSurface = Color(0xFFE6EEF5),
+    inverseOnSurface = Color(0xFF0A0F14),
+    error = Color(0xFFE0766A),
+    onError = Color(0xFF2B110C)
+)
+
+private val MidnightDark = darkColorScheme(
+    primary = Color(0xFF34D399),
+    onPrimary = Color(0xFF04231A),
+    primaryContainer = Color(0xFF0E3D2E),
+    onPrimaryContainer = Color(0xFFCFF4E4),
+    secondary = Color(0xFF9CC7B1),
+    onSecondary = Color(0xFF06231A),
+    secondaryContainer = Color(0xFF14342A),
+    onSecondaryContainer = Color(0xFFDFF0E8),
+    tertiary = Color(0xFF7BA391),
+    onTertiary = Color(0xFF0A1611),
+    background = Color(0xFF07100B),
+    onBackground = Color(0xFFE7F3EC),
+    surface = Color(0xFF0C1810),
+    onSurface = Color(0xFFE7F3EC),
+    surfaceVariant = Color(0xFF11261B),
+    onSurfaceVariant = Color(0xFFB6D4C3),
+    outline = Color(0xFF23473A),
+    outlineVariant = Color(0xFF143024),
+    inverseSurface = Color(0xFFE7F3EC),
+    inverseOnSurface = Color(0xFF07100B),
+    error = Color(0xFFE07A6A),
+    onError = Color(0xFF2B110C)
+)
+
+private val MidnightLight = lightColorScheme(
+    primary = Color(0xFF0E9F6E),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFC8EEDD),
+    onPrimaryContainer = Color(0xFF062B1D),
+    secondary = Color(0xFF4E6A5C),
+    onSecondary = Color(0xFFFAFDFA),
+    secondaryContainer = Color(0xFFDCEEE3),
+    onSecondaryContainer = Color(0xFF16291F),
+    tertiary = Color(0xFF6F8A7D),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFF1F7F2),
+    onBackground = Color(0xFF0E1A13),
+    surface = Color(0xFFFAFDFA),
+    onSurface = Color(0xFF0E1A13),
+    surfaceVariant = Color(0xFFDFF0E5),
+    onSurfaceVariant = Color(0xFF2E4A3C),
+    outline = Color(0xFF7FA893),
+    outlineVariant = Color(0xFFC3DED0),
+    inverseSurface = Color(0xFF0E1A13),
+    inverseOnSurface = Color(0xFFF1F7F2),
+    error = Color(0xFFB0523F),
+    onError = Color(0xFFFFF4F0)
+)
+
+private val SakuraLight = lightColorScheme(
+    primary = Color(0xFFE5657E),
+    onPrimary = Color(0xFFFFF7F9),
+    primaryContainer = Color(0xFFFFD6DF),
+    onPrimaryContainer = Color(0xFF3B1220),
+    secondary = Color(0xFF9D7E88),
+    onSecondary = Color(0xFFFFF7F9),
+    secondaryContainer = Color(0xFFEFDBE2),
+    onSecondaryContainer = Color(0xFF2E1B24),
+    tertiary = Color(0xFF8A7580),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFFFF3F5),
+    onBackground = Color(0xFF33171E),
+    surface = Color(0xFFFFFAFB),
+    onSurface = Color(0xFF33171E),
+    surfaceVariant = Color(0xFFFFE4EA),
+    onSurfaceVariant = Color(0xFF5C3340),
+    outline = Color(0xFFC9A3AD),
+    outlineVariant = Color(0xFFF2D4DB),
+    inverseSurface = Color(0xFF33171E),
+    inverseOnSurface = Color(0xFFFFF3F5),
+    error = Color(0xFFB3475A),
+    onError = Color(0xFFFFF3F5)
+)
+
+private val SakuraDark = darkColorScheme(
+    primary = Color(0xFFF08CA2),
+    onPrimary = Color(0xFF2B0A12),
+    primaryContainer = Color(0xFF4A1E2C),
+    onPrimaryContainer = Color(0xFFFFDBE4),
+    secondary = Color(0xFFC1A3AC),
+    onSecondary = Color(0xFF231218),
+    secondaryContainer = Color(0xFF342028),
+    onSecondaryContainer = Color(0xFFEBD6DD),
+    tertiary = Color(0xFF9A848E),
+    onTertiary = Color(0xFF1D1216),
+    background = Color(0xFF1A0F13),
+    onBackground = Color(0xFFF4E3E8),
+    surface = Color(0xFF24161B),
+    onSurface = Color(0xFFF4E3E8),
+    surfaceVariant = Color(0xFF321F26),
+    onSurfaceVariant = Color(0xFFE3C3CB),
+    outline = Color(0xFF543640),
+    outlineVariant = Color(0xFF3B242C),
+    inverseSurface = Color(0xFFF4E3E8),
+    inverseOnSurface = Color(0xFF1A0F13),
+    error = Color(0xFFE0798C),
+    onError = Color(0xFF2E0D14)
+)
+
+private val PaperLight = lightColorScheme(
+    primary = Color(0xFFC0392B),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFF2C9C3),
+    onPrimaryContainer = Color(0xFF3B0E08),
+    secondary = Color(0xFF55524B),
+    onSecondary = Color(0xFFFAF9F4),
+    secondaryContainer = Color(0xFFE4E1D7),
+    onSecondaryContainer = Color(0xFF1C1A15),
+    tertiary = Color(0xFF7D7A70),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFFAF9F4),
+    onBackground = Color(0xFF111110),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111110),
+    surfaceVariant = Color(0xFFF0EEE6),
+    onSurfaceVariant = Color(0xFF3E3B33),
+    outline = Color(0xFF9B978B),
+    outlineVariant = Color(0xFFDCD9CF),
+    inverseSurface = Color(0xFF111110),
+    inverseOnSurface = Color(0xFFFAF9F4),
+    error = Color(0xFFB03A2E),
+    onError = Color(0xFFFFF4F2)
+)
+
+private val PaperDark = darkColorScheme(
+    primary = Color(0xFFE07B6F),
+    onPrimary = Color(0xFF21100C),
+    primaryContainer = Color(0xFF4A1F19),
+    onPrimaryContainer = Color(0xFFF6D2CB),
+    secondary = Color(0xFFB5B2A8),
+    onSecondary = Color(0xFF161613),
+    secondaryContainer = Color(0xFF26261F),
+    onSecondaryContainer = Color(0xFFE2E0D6),
+    tertiary = Color(0xFF96938A),
+    onTertiary = Color(0xFF131210),
+    background = Color(0xFF131311),
+    onBackground = Color(0xFFECEAE2),
+    surface = Color(0xFF1B1B18),
+    onSurface = Color(0xFFECEAE2),
+    surfaceVariant = Color(0xFF26261F),
+    onSurfaceVariant = Color(0xFFC9C6B9),
+    outline = Color(0xFF45423A),
+    outlineVariant = Color(0xFF2E2C25),
+    inverseSurface = Color(0xFFECEAE2),
+    inverseOnSurface = Color(0xFF131311),
+    error = Color(0xFFE07B6F),
+    onError = Color(0xFF21100C)
+)
+
+val HuvanaStyles = listOf(
+    HuvanaStyle(
+        "HUVANA_NIGHT", "Huvana Night",
+        "Identitas utama: near-black, ivory, amber",
+        HuvanaNightLight, HuvanaNightDark
+    ),
+    HuvanaStyle(
+        "IVORY_DAWN", "Ivory Dawn",
+        "Terang hangat, senja warna gading",
+        IvoryDawnLight, IvoryDawnDark
+    ),
+    HuvanaStyle(
+        "NEO_BRUTALISM", "Neo Brutalism",
+        "Tebal, kotak, kontras keras warna kuning-pink",
+        BrutalLight, BrutalDark, BrutalShapes
+    ),
+    HuvanaStyle(
+        "LIQUID_GLASS", "Liquid Glass",
+        "Kaca dingin kebiruan, sudut sangat bulat",
+        GlassLight, GlassDark, GlassShapes
+    ),
+    HuvanaStyle(
+        "MIDNIGHT_GREEN", "Masjid Malam",
+        "Hijau gelap dengan aksen emerald",
+        MidnightLight, MidnightDark
+    ),
+    HuvanaStyle(
+        "SAKURA", "Sakura",
+        "Pink pastel yang lembut",
+        SakuraLight, SakuraDark
+    ),
+    HuvanaStyle(
+        "PAPER", "Mushaf Paper",
+        "Kertas putih, tinta gelap, aksen merah",
+        PaperLight, PaperDark
+    )
+)
+
+fun HuvanaStyleOf(key: String): HuvanaStyle =
+    HuvanaStyles.firstOrNull { it.key == key } ?: HuvanaStyles.first()
+
 @Composable
 fun HuvanaTheme(
+    style: HuvanaStyle,
     darkTheme: Boolean,
     highContrast: Boolean = false,
     largeText: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val base = if (darkTheme) DarkColors else LightColors
+    val base = if (darkTheme) style.dark else style.light
     val colors = if (!highContrast) base else if (darkTheme) base.copy(
         onSurfaceVariant = Color.White, outline = Color(0xFF737373), outlineVariant = Color(0xFF525252)
     ) else base.copy(
@@ -182,7 +550,7 @@ fun HuvanaTheme(
     MaterialTheme(
         colorScheme = colors,
         typography = typography,
-        shapes = HuvanaShapes,
+        shapes = style.shapes,
         content = content
     )
 }

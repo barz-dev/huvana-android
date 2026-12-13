@@ -90,6 +90,7 @@ fun AudioSheet(
     ayahCount: Int,
     player: SurahAudioPlayer,
     prefs: AppPreferences,
+    onOpenLyrics: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -195,6 +196,13 @@ fun AudioSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Murottal", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
                         Text("Surah $surahName · $ayahCount ayat", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    }
+                    IconButton(onClick = onOpenLyrics) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_book_open),
+                            contentDescription = "Mode lirik",
+                            tint = colors.onBackground
+                        )
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(painter = painterResource(R.drawable.ic_close), contentDescription = "Tutup", tint = colors.onBackground)

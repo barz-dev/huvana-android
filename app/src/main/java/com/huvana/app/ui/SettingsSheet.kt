@@ -3,6 +3,8 @@ package com.huvana.app.ui
 import android.Manifest
 import android.app.Activity
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +72,7 @@ import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.AppUpdateInfo
 import com.huvana.app.data.AppUpdateWorker
 import com.huvana.app.data.BackupRepository
+import com.huvana.app.data.IslandOverlay
 import com.huvana.app.data.NotificationAccess
 import com.huvana.app.data.NotificationCenter
 import com.huvana.app.data.ReminderScheduler
@@ -78,6 +81,7 @@ import com.huvana.app.data.UpdateCheckResult
 import com.huvana.app.data.UpdateRepository
 import com.huvana.app.ui.components.LiquidGlass
 import com.huvana.app.ui.theme.ArabicFontFamily
+import com.huvana.app.ui.theme.HuvanaStyles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -329,6 +333,48 @@ fun SettingsSheet(
                 ThemeOption(label = "Gelap", selected = prefs.themeMode == "dark", onClick = { prefs.updateThemeMode("dark") })
             }
 
+            Spacer(Modifier.height(14.dp))
+            Text("Gaya visual", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+            Spacer(Modifier.height(8.dp))
+            HuvanaStyles.forEach { style ->
+                val selected = prefs.themeStyle == style.key
+                Surface(
+                    onClick = { prefs.updateThemeStyle(style.key) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (selected) colors.primaryContainer else colors.surface,
+                    border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant)
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                style.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.onBackground
+                            )
+                            Text(
+                                style.description,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
+                        if (selected) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check),
+                                contentDescription = "Dipilih",
+                                tint = colors.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+
             Spacer(Modifier.height(28.dp))
             SettingLabel(title = "Ukuran teks Arab", value = "${prefs.arabicSize.roundToInt()} sp")
             Slider(value = prefs.arabicSize, onValueChange = { prefs.updateArabicSize(it) }, valueRange = 20f..44f, colors = sliderColors())
@@ -385,6 +431,33 @@ fun SettingsSheet(
             SettingToggle("Audio per ayat", "Putar per ayat untuk sorot & lompat ayat", prefs.ayahAudioMode) { prefs.updateAyahAudioMode(it) }
             Spacer(Modifier.height(10.dp))
             SettingToggle("Ikuti ayat diputar", "Gulir otomatis ke ayat yang sedang dibaca", prefs.autoScrollAudio) { prefs.updateAutoScrollAudio(it) }
+
+            Spacer(Modifier.height(20.dp))
+            Text("Island & Pengingat", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+            Spacer(Modifier.height(8.dp))
+            SettingToggle(
+                "Island Huvana",
+                "Pil mengambang ala dynamic island saat murottal diputar di luar aplikasi. Ketuk untuk melihat ayat",
+                prefs.islandEnabled
+            ) {
+                prefs.updateIslandEnabled(it)
+                if (it && !IslandOverlay.canDraw(context)) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:${context.packageName}")
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            SettingToggle(
+                "Pengingat kangen",
+                "Notifikasi lucu kalau kamu lama nggak buka Huvana (12 jam, 1 hari, 2 hari, dan seterusnya)",
+                prefs.missYouEnabled
+            ) { prefs.updateMissYouEnabled(it) }
 
             Spacer(Modifier.height(20.dp))
             Text("Pengingat harian", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)

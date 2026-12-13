@@ -55,6 +55,7 @@ import com.huvana.app.ui.screens.FridayScreen
 import com.huvana.app.ui.screens.KhatamScreen
 import com.huvana.app.ui.screens.PrayerScreen
 import com.huvana.app.ui.components.HuvanaBackdrop
+import com.huvana.app.ui.theme.HuvanaStyleOf
 import com.huvana.app.ui.theme.HuvanaTheme
 
 @Composable
@@ -127,7 +128,12 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         }
     }
 
-    HuvanaTheme(darkTheme = darkTheme, highContrast = prefs.highContrast, largeText = prefs.largeControls) {
+    HuvanaTheme(
+        style = HuvanaStyleOf(prefs.themeStyle),
+        darkTheme = darkTheme,
+        highContrast = prefs.highContrast,
+        largeText = prefs.largeControls
+    ) {
       CompositionLocalProvider(LocalReduceMotion provides prefs.reduceMotion) {
         var showOnboarding by rememberSaveable { mutableStateOf(!prefs.onboardingDone) }
         if (showOnboarding) {

@@ -28,6 +28,18 @@ class AppPreferences(context: Context) {
     var themeMode by mutableStateOf(prefs.getString(KEY_THEME, "system") ?: "system")
         private set
 
+    var themeStyle by mutableStateOf(prefs.getString(KEY_THEME_STYLE, "HUVANA_NIGHT") ?: "HUVANA_NIGHT")
+        private set
+
+    var islandEnabled by mutableStateOf(prefs.getBoolean(KEY_ISLAND_ENABLED, true))
+        private set
+
+    var missYouEnabled by mutableStateOf(prefs.getBoolean(KEY_MISS_YOU_ENABLED, true))
+        private set
+
+    var lastOpenAt by mutableLongStateOf(prefs.getLong(KEY_LAST_OPEN_AT, 0L))
+        private set
+
     var onboardingDone by mutableStateOf(prefs.getBoolean(KEY_ONBOARDING_DONE, false))
         private set
 
@@ -188,6 +200,32 @@ class AppPreferences(context: Context) {
     fun updateThemeMode(mode: String) {
         themeMode = mode
         prefs.edit().putString(KEY_THEME, mode).apply()
+    }
+
+    fun updateThemeStyle(key: String) {
+        themeStyle = key
+        prefs.edit().putString(KEY_THEME_STYLE, key).apply()
+    }
+
+    fun updateIslandEnabled(enabled: Boolean) {
+        islandEnabled = enabled
+        prefs.edit().putBoolean(KEY_ISLAND_ENABLED, enabled).apply()
+    }
+
+    fun updateMissYouEnabled(enabled: Boolean) {
+        missYouEnabled = enabled
+        prefs.edit().putBoolean(KEY_MISS_YOU_ENABLED, enabled).apply()
+    }
+
+    fun markOpenNow() {
+        lastOpenAt = System.currentTimeMillis()
+        prefs.edit().putLong(KEY_LAST_OPEN_AT, lastOpenAt).apply()
+    }
+
+    fun lastMissYouKey(): String = prefs.getString(KEY_LAST_MISS_YOU, "") ?: ""
+
+    fun markMissYouNotified(key: String) {
+        prefs.edit().putString(KEY_LAST_MISS_YOU, key).apply()
     }
 
     fun updateArabicSize(sp: Float) {
@@ -993,6 +1031,11 @@ class AppPreferences(context: Context) {
 
     private companion object {
         const val KEY_THEME = "theme_mode"
+        const val KEY_THEME_STYLE = "theme_style"
+        const val KEY_ISLAND_ENABLED = "island_enabled"
+        const val KEY_MISS_YOU_ENABLED = "miss_you_enabled"
+        const val KEY_LAST_OPEN_AT = "last_open_at"
+        const val KEY_LAST_MISS_YOU = "last_miss_you_key"
         const val KEY_ONBOARDING_DONE = "onboarding_done"
         const val KEY_ARABIC_SIZE = "arabic_size"
         const val KEY_TRANSLATION_SIZE = "translation_size"
