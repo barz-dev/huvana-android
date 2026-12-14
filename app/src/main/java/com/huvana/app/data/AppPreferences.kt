@@ -16,12 +16,15 @@ import com.huvana.app.model.ReadingProgress
 import com.huvana.app.model.VerseNote
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Stable
 class AppPreferences(context: Context) {
+
+    private val appContext = context.applicationContext
 
     private val prefs = context.getSharedPreferences("huvana_prefs", Context.MODE_PRIVATE)
 
@@ -31,16 +34,13 @@ class AppPreferences(context: Context) {
     var themeStyle by mutableStateOf(prefs.getString(KEY_THEME_STYLE, "HUVANA_NIGHT") ?: "HUVANA_NIGHT")
         private set
 
-    var islandEnabled by mutableStateOf(prefs.getBoolean(KEY_ISLAND_ENABLED, true))
-        private set
-
     var missYouEnabled by mutableStateOf(prefs.getBoolean(KEY_MISS_YOU_ENABLED, true))
         private set
 
     var lastOpenAt by mutableLongStateOf(prefs.getLong(KEY_LAST_OPEN_AT, 0L))
         private set
 
-    var onboardingDone by mutableStateOf(prefs.getBoolean(KEY_ONBOARDING_DONE, false))
+    var onboardingDone by mutableStateOf(readOnboardingDone())
         private set
 
     var arabicSize by mutableFloatStateOf(prefs.getFloat(KEY_ARABIC_SIZE, 27f))
@@ -207,11 +207,6 @@ class AppPreferences(context: Context) {
     fun updateThemeStyle(key: String) {
         themeStyle = key
         prefs.edit().putString(KEY_THEME_STYLE, key).apply()
-    }
-
-    fun updateIslandEnabled(enabled: Boolean) {
-        islandEnabled = enabled
-        prefs.edit().putBoolean(KEY_ISLAND_ENABLED, enabled).apply()
     }
 
     fun updateMissYouEnabled(enabled: Boolean) {
@@ -691,14 +686,37 @@ class AppPreferences(context: Context) {
         prefs.edit().putString(KEY_UPDATE_NOTIFIED, tag).apply()
     }
 
+    /**
+     * Onboarding hanya tampil sekali. Penanda disimpan ganda: di
+     * SharedPreferences dan di file biasa di filesDir. Kalau satu hilang
+     * (misalnya data prefs terhapus), tinggal salin ulang dari yang lain.
+     */
+    private fun onboardingMarker(): File {
+        val dir = File(appContext.filesDir, "huvana_state")
+        runCatching { dir.mkdirs() }
+        return File(dir, "onboarding_done")
+    }
+
+    private fun readOnboardingDone(): Boolean {
+        val prefFlag = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+        val marker = runCatching { onboardingMarker().isFile }.getOrDefault(false)
+        if (!prefFlag && !marker) return false
+        // Salin ulang ke penyimpanan yang hilang supaya tetap konsisten.
+        if (!prefFlag) prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
+        if (!marker) runCatching { onboardingMarker().writeText("1") }
+        return true
+    }
+
     fun setOnboardingDone() {
         onboardingDone = true
         prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
+        runCatching { onboardingMarker().writeText("1") }
     }
 
     fun resetOnboarding() {
         onboardingDone = false
         prefs.edit().putBoolean(KEY_ONBOARDING_DONE, false).apply()
+        runCatching { onboardingMarker().delete() }
     }
 
     fun clearDismissedUpdate() {
@@ -1046,7 +1064,6 @@ class AppPreferences(context: Context) {
     private companion object {
         const val KEY_THEME = "theme_mode"
         const val KEY_THEME_STYLE = "theme_style"
-        const val KEY_ISLAND_ENABLED = "island_enabled"
         const val KEY_MISS_YOU_ENABLED = "miss_you_enabled"
         const val KEY_LAST_OPEN_AT = "last_open_at"
         const val KEY_LAST_MISS_YOU = "last_miss_you_key"

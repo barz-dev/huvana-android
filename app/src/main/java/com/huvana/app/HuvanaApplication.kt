@@ -5,9 +5,8 @@ import android.app.Application
 import android.os.Bundle
 
 /**
- * Tracks whether the app UI is visible. The playback service uses this to
- * decide when the floating island overlay should appear (only while the app
- * is in the background).
+ * Tracks whether the app UI is visible. Handy for widgets and analytics-style
+ * checks that need to know if the reader is on screen.
  */
 class HuvanaApplication : Application() {
 
@@ -21,12 +20,10 @@ class HuvanaApplication : Application() {
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 startedCount++
-                onForegroundChanged?.invoke(true)
             }
 
             override fun onActivityStopped(activity: Activity) {
                 startedCount = (startedCount - 1).coerceAtLeast(0)
-                if (startedCount == 0) onForegroundChanged?.invoke(false)
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
@@ -42,8 +39,5 @@ class HuvanaApplication : Application() {
 
         val isForeground: Boolean
             get() = this::instance.isInitialized && instance.isForeground
-
-        /** Dipanggil saat aplikasi masuk/keluar dari layar (dipakai service). */
-        var onForegroundChanged: ((Boolean) -> Unit)? = null
     }
 }

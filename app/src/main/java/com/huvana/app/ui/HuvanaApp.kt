@@ -59,7 +59,7 @@ import com.huvana.app.ui.theme.HuvanaStyleOf
 import com.huvana.app.ui.theme.HuvanaTheme
 
 @Composable
-fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
+fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: Int = 0) {
     val context = LocalContext.current
     var pendingUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     LaunchedEffect(updateRequestKey) {
@@ -144,6 +144,17 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         } else {
         var showSettings by rememberSaveable { mutableStateOf(false) }
         val navController = rememberNavController()
+
+        // Widget meminta membuka rute tertentu (mis. lanjut baca / jadwal salat).
+        LaunchedEffect(navRequestKey) {
+            val route = com.huvana.app.MainActivity.pendingNavRoute
+            if (!route.isNullOrBlank()) {
+                com.huvana.app.MainActivity.pendingNavRoute = null
+                runCatching {
+                    navController.navigate(route) { launchSingleTop = true }
+                }
+            }
+        }
 
         val enter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else fadeIn(tween(200, easing = FastOutSlowInEasing)) +
             slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) { it / 12 }

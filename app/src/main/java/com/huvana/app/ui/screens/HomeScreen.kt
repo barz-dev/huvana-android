@@ -3,8 +3,13 @@ package com.huvana.app.ui.screens
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -12,6 +17,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -73,8 +79,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -246,6 +254,9 @@ fun HomeScreen(
     }
 
     val streak = ProgressViewModel.compute(prefs)
+    val daysSinceLastOpen = if (prefs.lastOpenAt <= 0L) 0 else {
+        ((System.currentTimeMillis() - prefs.lastOpenAt) / 86_400_000L).toInt().coerceAtLeast(0)
+    }
     val skipMessage = if (prefs.skipMessageDate.isNotBlank()) prefs.skipMessageText else ""
     val resumeSurah = prefs.lastRead?.surahNumber ?: 1
     val resumeArabicName = allSurahs.firstOrNull { it.number == resumeSurah }?.nameArabic.orEmpty()
@@ -329,7 +340,7 @@ fun HomeScreen(
                         }
                     }
                     item(key = "rhythm") {
-                        TodayRhythmCard(stats = streak, onOpen = onOpenProgress)
+                        TodayRhythmCard(stats = streak, daysIdle = daysSinceLastOpen, onOpen = onOpenProgress)
                     }
                     item(key = "worship") {
                         WorshipTrackerCard(
@@ -1317,7 +1328,7 @@ private fun AyatOfDayCard(item: SearchResult, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
+private fun TodayRhythmCard(stats: StreakStats, daysIdle: Int, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -1374,13 +1385,19 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
                     shape = CircleShape,
                     color = colors.onBackground
                 ) {
-                    Text(
-                        text = if (stats.streakDays > 0) "${stats.streakDays}🔥" else "0🔥",
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.background
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StreakFlame(daysIdle = daysIdle, flameSize = 15.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stats.streakDays.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.background
+                        )
+                    }
                 }
             }
 
@@ -1685,6 +1702,100 @@ private fun EmptyState(query: String) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Api semangat 3D yang menyala terus (flicker halus). Warna mengikuti
+ * lamanya Huvana tidak dibuka: hari ini amber, kemarin oranye, 2 hari atau
+ * lebih merah, seminggu lebih jadi abu. Hati-hati: tampil di widget Api
+ * Semangat juga, pakai logika warna yang sama.
+ */
+@Composable
+private fun StreakFlame(daysIdle: Int, flameSize: androidx.compose.ui.unit.Dp = 15.dp) {
+    val reduceMotion = LocalReduceMotion.current
+    val flameColor = when {
+        daysIdle >= 7 -> Color(0xFF8C8577)
+        daysIdle >= 2 -> Color(0xFFD9483B)
+        daysIdle == 1 -> Color(0xFFD97B3F)
+        else -> Color(0xFFE3A455)
+    }
+    val innerColor = when {
+        daysIdle >= 7 -> Color(0xFFB5AEA1)
+        daysIdle >= 2 -> Color(0xFFF2907F)
+        else -> Color(0xFFF7D9A8)
+    }
+    val phase = if (reduceMotion) {
+        0f
+    } else {
+        val transition = rememberInfiniteTransition(label = "api_semangat")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(650, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "api_semangat"
+        ).value
+    }
+    Canvas(modifier = Modifier.size(flameSize)) {
+        val w = size.width
+        val h = size.height
+        val cx = size.width / 2f
+        val bottom = size.height * 0.94f
+        val top = size.height * 0.06f
+        val wobble = (phase - 0.5f) * w * 0.22f
+        val glowRadius = w * (0.52f + 0.06f * phase)
+
+        // halo luar memberi kesan volume/3D
+        drawCircle(
+            color = flameColor.copy(alpha = 0.16f + 0.08f * phase),
+            radius = glowRadius,
+            center = Offset(cx, h * 0.52f)
+        )
+
+        // badan api (bentuk tetes lilin)
+        val body = Path().apply {
+            moveTo(cx, bottom)
+            cubicTo(
+                cx - w * 0.62f, bottom - h * 0.28f,
+                cx - w * 0.5f + wobble * 0.6f, top + h * 0.40f,
+                cx + wobble, top
+            )
+            cubicTo(
+                cx + w * 0.5f + wobble * 0.6f, top + h * 0.40f,
+                cx + w * 0.62f, bottom - h * 0.28f,
+                cx, bottom
+            )
+            close()
+        }
+        drawPath(body, color = flameColor)
+
+        // api dalam lebih terang, agak turun ke bawah
+        val innerTop = top + h * 0.34f
+        val inner = Path().apply {
+            moveTo(cx, bottom - h * 0.06f)
+            cubicTo(
+                cx - w * 0.34f, bottom - h * 0.24f,
+                cx - w * 0.3f + wobble * 0.4f, innerTop + h * 0.10f,
+                cx + wobble * 0.55f, innerTop
+            )
+            cubicTo(
+                cx + w * 0.3f + wobble * 0.4f, innerTop + h * 0.10f,
+                cx + w * 0.34f, bottom - h * 0.24f,
+                cx, bottom - h * 0.06f
+            )
+            close()
+        }
+        drawPath(inner, color = innerColor)
+
+        // dasar api (ember) biar terlihat solid
+        drawCircle(
+            color = innerColor,
+            radius = w * 0.12f,
+            center = Offset(cx, bottom - h * 0.02f)
         )
     }
 }

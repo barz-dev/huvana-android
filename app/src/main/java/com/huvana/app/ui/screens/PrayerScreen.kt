@@ -633,6 +633,7 @@ private fun QiblaCard(city: PrayerCity) {
     }
     val rotationVectorSensor = remember(sensorManager) {
         sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            ?: sensorManager?.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
     }
     val gravitySensor = remember(sensorManager) {
         sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -685,24 +686,36 @@ private fun QiblaCard(city: PrayerCity) {
         }
 
         fun orientationFromMatrix(): Boolean {
-            val ok = when (displayRotation) {
-                android.view.Surface.ROTATION_90 -> SensorManager.remapCoordinateSystem(
-                    matrix, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, remapped
-                )
-                android.view.Surface.ROTATION_180 -> SensorManager.remapCoordinateSystem(
-                    matrix, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, remapped
-                )
-                android.view.Surface.ROTATION_270 -> SensorManager.remapCoordinateSystem(
-                    matrix, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remapped
-                )
-                else -> SensorManager.remapCoordinateSystem(
-                    matrix, SensorManager.AXIS_X, SensorManager.AXIS_Z, remapped
-                )
+            // Dua mode sesuai cara memegang ponsel:
+            // - Mendatar (pipih di tangan): azimuth polos = arah sisi atas ponsel.
+            // - Tegak seperti bingkai foto: remap AXIS_X/AXIS_Z = arah punggung ponsel.
+            // Dipilih otomatis dari kemiringan (pitch), jadi dua-duanya akurat.
+            SensorManager.getOrientation(matrix, orientation)
+            if (orientation[0].isNaN() || orientation[1].isNaN()) return false
+            val pitchDeg = Math.toDegrees(orientation[1].toDouble())
+            val azimuth: Float = if (abs(pitchDeg) > 45.0) {
+                orientation[0]
+            } else {
+                val ok = when (displayRotation) {
+                    android.view.Surface.ROTATION_90 -> SensorManager.remapCoordinateSystem(
+                        matrix, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, remapped
+                    )
+                    android.view.Surface.ROTATION_180 -> SensorManager.remapCoordinateSystem(
+                        matrix, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Z, remapped
+                    )
+                    android.view.Surface.ROTATION_270 -> SensorManager.remapCoordinateSystem(
+                        matrix, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remapped
+                    )
+                    else -> SensorManager.remapCoordinateSystem(
+                        matrix, SensorManager.AXIS_X, SensorManager.AXIS_Z, remapped
+                    )
+                }
+                if (!ok) return false
+                SensorManager.getOrientation(remapped, orientation)
+                if (orientation[0].isNaN()) return false
+                orientation[0]
             }
-            if (!ok) return false
-            SensorManager.getOrientation(remapped, orientation)
-            if (orientation[0].isNaN()) return false
-            updateHeading(Math.toDegrees(orientation[0].toDouble()))
+            updateHeading(Math.toDegrees(azimuth.toDouble()))
             return true
         }
 
@@ -719,7 +732,10 @@ private fun QiblaCard(city: PrayerCity) {
                 val now = System.currentTimeMillis()
                 if (now - lastUpdateMs < 16) return
                 lastUpdateMs = now
-                SensorManager.getRotationMatrixFromVector(matrix, event.values)
+                runCatching { SensorManager.getRotationMatrixFromVector(matrix, event.values) }
+                    .onFailure { return }
+                // Sensor rusak bisa mengirim NaN; jangan biarkan meracuni heading.
+                if (matrix[0].isNaN() || matrix[4].isNaN() || matrix[8].isNaN()) return
                 sensorReady = orientationFromMatrix()
             }
 
@@ -930,7 +946,7 @@ private fun QiblaCard(city: PrayerCity) {
                     aligned ->
                         "Tepat menghadap kiblat. Pertahankan posisi ponsel."
                     else ->
-                        "Letakkan ponsel mendatar. Putar ponsel hingga penanda kiblat di tepi kompas sejajar dengan jarum tetap di atas."
+                        "Arahkan ponsel ke kiblat: pegang mendatar lalu putar sampai penanda sejajar jarum, atau pegang tegak seperti bingkai foto dengan punggung ponsel menghadap kiblat."
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = if (aligned) colors.onBackground else colors.onSurfaceVariant,

@@ -68,14 +68,8 @@ class PlaybackService : MediaSessionService() {
                     }
 
                     override fun onEvents(player: Player, events: Player.Events) {
-                        if (events.containsAny(
-                                Player.EVENT_IS_PLAYING_CHANGED,
-                                Player.EVENT_MEDIA_ITEM_TRANSITION,
-                                Player.EVENT_PLAYBACK_STATE_CHANGED
-                            )
-                        ) {
-                            refreshIsland()
-                        }
+                        // kept intentionally empty; state sync happens via the
+                        // media session notification
                     }
                 })
             }
@@ -83,19 +77,6 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(openAppPendingIntent())
             .build()
-
-        IslandOverlay.onTogglePlay = {
-            mediaSession?.player?.let { p ->
-                if (p.isPlaying) p.pause() else p.play()
-            }
-        }
-        HuvanaApplication.onForegroundChanged = { foreground ->
-            if (foreground) {
-                IslandOverlay.hide(this)
-            } else {
-                refreshIsland()
-            }
-        }
 
         val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
             .setChannelId(CHANNEL_ID)
@@ -123,47 +104,12 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         serviceScope.cancel()
-        HuvanaApplication.onForegroundChanged = null
-        IslandOverlay.onTogglePlay = null
-        IslandOverlay.hide(this)
         mediaSession?.run {
             player.release()
             release()
         }
         mediaSession = null
         super.onDestroy()
-    }
-
-    /** Tampilkan/sembunyikan island overlay sesuai status pemutaran. */
-    private fun refreshIsland() {
-        val player = mediaSession?.player ?: return
-        val shouldShow = preferences.islandEnabled &&
-            IslandOverlay.canDraw(this) &&
-            !HuvanaApplication.isForeground &&
-            player.mediaItemCount > 0 &&
-            player.playbackState != Player.STATE_IDLE
-        if (!shouldShow) {
-            if (IslandOverlay.isAttached()) IslandOverlay.hide(this)
-            return
-        }
-        val item = player.currentMediaItem ?: return
-        IslandOverlay.show(this, item.mediaMetadata.title?.toString() ?: "Huvana", player.isPlaying)
-        val extras = item.mediaMetadata.extras
-        val surah = extras?.getInt(SurahAudioPlayer.EXTRA_SURAH, 0) ?: 0
-        val ayah = extras?.getInt(SurahAudioPlayer.EXTRA_AYAH, 0) ?: 0
-        if (surah in 1..114 && ayah > 0) {
-            serviceScope.launch {
-                val text = withContext(Dispatchers.IO) {
-                    runCatching {
-                        QuranRepository.getSurah(this@PlaybackService, surah)
-                            .ayahs.firstOrNull { it.numberInSurah == ayah }?.arabic
-                    }.getOrNull()
-                }
-                if (IslandOverlay.isAttached()) IslandOverlay.setVerse(text)
-            }
-        } else {
-            IslandOverlay.setVerse(null)
-        }
     }
 
     private fun artworkUri(): Uri =

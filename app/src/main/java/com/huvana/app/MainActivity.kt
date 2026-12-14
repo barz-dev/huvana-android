@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.AppUpdateWorker
 import com.huvana.app.data.InactivityReminder
@@ -20,10 +21,11 @@ import com.huvana.app.data.PrayerReminderScheduler
 import com.huvana.app.data.ReminderScheduler
 import com.huvana.app.data.IslamicReminderScheduler
 import com.huvana.app.ui.HuvanaApp
-import com.huvana.app.widget.HuvanaWidgetProvider
+import com.huvana.app.widget.HuvanaWidgets
 
 class MainActivity : ComponentActivity() {
     private val updateRequestKey = mutableIntStateOf(0)
+    private val navRequestKey = mutableIntStateOf(0)
     private var firstStart = true
     private var stoppedAtElapsed = 0L
     private lateinit var preferences: AppPreferences
@@ -36,10 +38,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        if (intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)) {
-            updateRequestKey.intValue++
-            intent.removeExtra(EXTRA_CHECK_UPDATE)
-        }
+        consumeExtras(intent)
         preferences = AppPreferences(applicationContext)
         preferences.markOpenNow()
         InactivityReminder.ensureScheduled(this)
@@ -61,7 +60,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            HuvanaApp(preferences, updateRequestKey.intValue)
+            HuvanaApp(preferences, updateRequestKey.intValue, navRequestKey.intValue)
         }
     }
 
@@ -69,7 +68,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         preferences.markOpenNow()
         AppUpdateWorker.runNow(this)
-        HuvanaWidgetProvider.updateAll(this)
+        HuvanaWidgets.updateAll(this)
         requestNotificationPermissionOnce()
         if (firstStart) {
             firstStart = false
@@ -82,16 +81,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         stoppedAtElapsed = SystemClock.elapsedRealtime()
-        HuvanaWidgetProvider.updateAll(this)
+        HuvanaWidgets.updateAll(this)
         super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        consumeExtras(intent)
+    }
+
+    private fun consumeExtras(intent: Intent) {
         if (intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)) {
             updateRequestKey.intValue++
             intent.removeExtra(EXTRA_CHECK_UPDATE)
+        }
+        val route = intent.getStringExtra(EXTRA_NAV_ROUTE)
+        if (!route.isNullOrBlank()) {
+            pendingNavRoute = route
+            navRequestKey.intValue++
+            intent.removeExtra(EXTRA_NAV_ROUTE)
         }
     }
 
@@ -108,6 +117,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_CHECK_UPDATE = "check_update"
+        const val EXTRA_NAV_ROUTE = "nav_route"
+        /** Route navigasi yang dikirim widget (dibaca HuvanaApp). */
+        var pendingNavRoute: String? = null
         private const val UPDATE_REFRESH_AFTER_BACKGROUND_MS = 5 * 60 * 1000L
     }
 }

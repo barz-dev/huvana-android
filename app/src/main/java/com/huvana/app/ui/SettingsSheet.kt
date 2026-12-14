@@ -2,10 +2,12 @@ package com.huvana.app.ui
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -72,7 +74,6 @@ import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.AppUpdateInfo
 import com.huvana.app.data.AppUpdateWorker
 import com.huvana.app.data.BackupRepository
-import com.huvana.app.data.IslandOverlay
 import com.huvana.app.data.NotificationAccess
 import com.huvana.app.data.NotificationCenter
 import com.huvana.app.data.ReminderScheduler
@@ -111,6 +112,14 @@ fun SettingsSheet(
         mutableStateOf(NotificationCenter.access(context, NotificationCenter.UPDATE_CHANNEL_ID))
     }
     var permissionAction by remember { mutableStateOf<NotificationPermissionAction?>(null) }
+    var exactAllowed by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                runCatching {
+                    context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+                }.getOrDefault(false)
+        )
+    }
     val currentVersion = remember { UpdateRepository.currentVersionName(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -142,6 +151,10 @@ fun SettingsSheet(
             context,
             NotificationCenter.UPDATE_CHANNEL_ID
         )
+        exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            runCatching {
+                context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+            }.getOrDefault(false)
     }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -151,6 +164,10 @@ fun SettingsSheet(
                     context,
                     NotificationCenter.UPDATE_CHANNEL_ID
                 )
+                exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                    runCatching {
+                        context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+                    }.getOrDefault(false)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -433,22 +450,83 @@ fun SettingsSheet(
             SettingToggle("Ikuti ayat diputar", "Gulir otomatis ke ayat yang sedang dibaca", prefs.autoScrollAudio) { prefs.updateAutoScrollAudio(it) }
 
             Spacer(Modifier.height(20.dp))
-            Text("Island & Pengingat", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+            Text("Izin & Pengingat", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
-            SettingToggle(
-                "Island Huvana",
-                "Pil mengambang ala dynamic island saat murottal diputar di luar aplikasi. Ketuk untuk melihat ayat",
-                prefs.islandEnabled
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                prefs.updateIslandEnabled(it)
-                if (it && !IslandOverlay.canDraw(context)) {
-                    runCatching {
-                        context.startActivity(
-                            Intent(
-                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:${context.packageName}")
-                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        "Izin notifikasi",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "Dibutuhkan untuk pengingat harian, jadwal salat, dan kabar pembaruan. Kalau sudah aktif, ketuk untuk kirim notifikasi uji.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            permissionAction = NotificationPermissionAction.SEND_TEST
+                            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            if (notificationAccess == NotificationAccess.GRANTED) {
+                                "Sudah aktif - kirim uji notifikasi"
+                            } else {
+                                "Aktifkan izin notifikasi"
+                            }
                         )
+                    }
+                    notificationStatus?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        "Alarm presisi",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "Supaya notifikasi jadwal salat muncul tepat di menitnya, bukan telat beberapa menit.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                            .setData(Uri.parse("package:${context.packageName}"))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(if (exactAllowed) "Sudah diizinkan" else "Izinkan alarm presisi")
                     }
                 }
             }

@@ -2,7 +2,7 @@
 
 Source code aplikasi Android Huvana: Al-Qur'an digital untuk membaca dengan tenang, mendengarkan murottal, dan menjaga ritme mengaji.
 
-Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangkan dari basis kode Quriva (MIT) dengan identitas baru: logo chibi, 7 gaya visual, Mode Lirik ala pemutar musik, dan Island overlay.
+Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangkan dari basis kode Quriva (MIT) dengan identitas baru: logo chibi kucing, 7 gaya visual, Mode Lirik ala pemutar musik, dan 8 widget beranda.
 
 ## Status
 
@@ -18,16 +18,20 @@ Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangk
 - Tajwid berwarna, kata per kata, transliterasi, tafsir (quran.com API v4)
 - Murottal per ayat, pilihan qari, latar belakang (Media3 + MediaSession), unduh per surah
 - **Mode Lirik**: ayat yang sedang diputar tampil besar dan terang, ayat lain diredupkan, gulir otomatis — ketuk ayat untuk lompat (ala lirik Spotify)
-- **Island Huvana**: pil mengambang ala dynamic island saat murottal diputar di luar aplikasi; ketuk untuk mengembang dan melihat teks ayat
+- **Bar pemutar pintar**: tombol favorit (love) dengan animasi pop, siklus kecepatan 0.75x-1.75x, dan sisa waktu timer tidur langsung di bar
+- **Favorit audio**: tandai surah favorit dengan hati, filter "Favorit" di daftar surah
 - **Lockscreen ala pemutar musik**: metadata per ayat (judul surah:ayat, qari, artwork) tampil di kontrol media layar kunci
 - **7 gaya visual**: Huvana Night, Ivory Dawn, Neo Brutalism, Liquid Glass, Masjid Malam, Sakura, Mushaf Paper — masing-masing punya varian terang & gelap
 - **Pengingat kangen**: notifikasi lucu saat aplikasi lama tidak dibuka (12 jam, 1 hari, 2 hari, 3 hari, 1 minggu, 2 minggu — pesan berganti-ganti)
-- Kiblat dengan kompas tahan-banting: fallback magnetometer, koreksi deklinasi utara sejati, remap orientasi layar, kalibrasi angka-8
+- **Api Semangat**: animasi api 3D di beranda yang warnanya berubah — merah kalau 2 hari tidak buka, abu setelah seminggu
+- Kiblat dengan kompas dua mode: akurat saat ponsel mendatar maupun tegak, fallback magnetometer, koreksi deklinasi utara sejati, kalibrasi angka-8
 - Timer Ngaji, bookmark, catatan, hafalan, khatam, streak harian
-- Jadwal salat offline 29 kota + adzan + pengingat, kalender Islam, doa & dzikir, widget beranda (jam + salat berikutnya + hijriah)
-- Share ayat dengan footer "Download aplikasi Huvana gratis — https://barz.web.id"
+- Jadwal salat offline 29 kota + adzan + pengingat, kalender Islam, doa & dzikir
+- **8 widget beranda**: jam lengkap, waktu salat + hitung mundur, tanggal Hijriah, lanjut baca, ayat hari ini, progres khatam, api semangat, dan pintasan cepat
+- **Seksi Izin di Pengaturan**: tombol izin notifikasi (langsung + uji notifikasi) dan alarm presisi untuk jadwal salat tepat menit
+- Share ayat dengan footer "Download aplikasi Huvana gratis — https://barz.web.id/huvana"
 - Cek pembaruan dalam aplikasi ke rilis GitHub repo Huvana
-- Onboarding pendek 3 halaman, hanya muncul sekali (dapat diulang lewat Pengaturan)
+- Onboarding pendek 3 halaman, hanya muncul sekali (penanda ganda: prefs + file, tahan bersih-bersih cache)
 
 ## Requirement
 
