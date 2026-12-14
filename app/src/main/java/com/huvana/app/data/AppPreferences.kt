@@ -196,6 +196,8 @@ class AppPreferences(context: Context) {
         private set
     var contentFavorites by mutableStateOf(readStringList(KEY_CONTENT_FAVORITES).toSet())
         private set
+    var audioFavorites by mutableStateOf(readStringList(KEY_AUDIO_FAVORITES).toSet())
+        private set
 
     fun updateThemeMode(mode: String) {
         themeMode = mode
@@ -357,6 +359,18 @@ class AppPreferences(context: Context) {
         val added = if (id in next) { next.remove(id); false } else { next.add(id); true }
         contentFavorites = next
         saveStringList(KEY_CONTENT_FAVORITES, next.sorted())
+        return added
+    }
+
+    fun isSurahAudioFavorite(surahNumber: Int): Boolean =
+        surahNumber.toString() in audioFavorites
+
+    fun toggleAudioFavorite(surahNumber: Int): Boolean {
+        val key = surahNumber.toString()
+        val next = audioFavorites.toMutableSet()
+        val added = if (key in next) { next.remove(key); false } else { next.add(key); true }
+        audioFavorites = next
+        saveStringList(KEY_AUDIO_FAVORITES, next.sortedBy { it.toIntOrNull() ?: 999 })
         return added
     }
 
@@ -1099,6 +1113,7 @@ class AppPreferences(context: Context) {
         const val KEY_HIJRI_ADJUSTMENT = "hijri_adjustment"
         const val KEY_MEMORIZATION = "memorization_entries"
         const val KEY_CONTENT_FAVORITES = "content_favorites"
+        const val KEY_AUDIO_FAVORITES = "audio_favorites"
         const val MAX_BOOKMARKS = 1000
         const val MAX_NOTES = 1000
     }

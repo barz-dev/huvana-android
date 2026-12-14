@@ -197,6 +197,20 @@ fun AudioSheet(
                         Text("Murottal", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
                         Text("Surah $surahName · $ayahCount ayat", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     }
+                    IconButton(onClick = { prefs.toggleAudioFavorite(surahNumber) }) {
+                        Icon(
+                            painter = painterResource(
+                                if (prefs.isSurahAudioFavorite(surahNumber)) R.drawable.ic_heart_filled
+                                else R.drawable.ic_heart
+                            ),
+                            contentDescription = if (prefs.isSurahAudioFavorite(surahNumber)) {
+                                "Hapus dari favorit"
+                            } else {
+                                "Favoritkan audio"
+                            },
+                            tint = if (prefs.isSurahAudioFavorite(surahNumber)) colors.primary else colors.onBackground
+                        )
+                    }
                     IconButton(onClick = onOpenLyrics) {
                         Icon(
                             painter = painterResource(R.drawable.ic_book_open),

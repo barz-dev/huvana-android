@@ -7,6 +7,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -60,7 +63,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -273,6 +279,10 @@ fun ReaderScreen(
                     title = nowPlaying,
                     isPlaying = audioPlayer.isPlaying,
                     isBuffering = audioPlayer.isBuffering,
+                    isFavorite = audioPlayer.activeSurahNumber > 0 &&
+                        prefs.isSurahAudioFavorite(audioPlayer.activeSurahNumber),
+                    playbackSpeed = audioPlayer.playbackSpeed,
+                    sleepTimerRemainingMs = audioPlayer.sleepTimerRemainingMs,
                     onToggle = audioPlayer::toggle,
                     onLyrics = { showLyrics = true },
                     onOpen = {
@@ -288,7 +298,17 @@ fun ReaderScreen(
                                 ?: 0
                             audioSheetTarget = Triple(number, name, count)
                         }
-                    }
+                    },
+                    onFavorite = {
+                        val number = audioPlayer.activeSurahNumber
+                        if (number in 1..114) prefs.toggleAudioFavorite(number)
+                    },
+                    onCycleSpeed = {
+                        val next = nextAudioSpeed(audioPlayer.playbackSpeed)
+                        prefs.updatePlaybackSpeed(next)
+                        audioPlayer.setSpeed(next)
+                    },
+                    onCancelSleep = { audioPlayer.cancelSleepTimer() }
                 )
             }
         },
@@ -747,16 +767,61 @@ private fun TranslationStatus(
     }
 }
 
+private val SPEED_PRESETS = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f)
+
+private fun nextAudioSpeed(current: Float): Float =
+    SPEED_PRESETS.firstOrNull { it > current + 0.01f } ?: SPEED_PRESETS.first()
+
+private fun speedLabel(speed: Float): String =
+    if (kotlin.math.abs(speed - 1f) < 0.01f) {
+        "1x"
+    } else {
+        String.format(java.util.Locale.US, "%.2f", speed)
+            .trimEnd('0', '.')
+            .ifEmpty { "0" } + "x"
+    }
+
+private fun formatSleepTimer(ms: Long): String {
+    val totalSec = ms / 1000L
+    val minutes = totalSec / 60L
+    val seconds = totalSec % 60L
+    return if (minutes >= 60L) {
+        "${minutes / 60L}j${String.format(java.util.Locale.US, "%02d", minutes % 60L)}m"
+    } else {
+        String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
+    }
+}
+
 @Composable
 private fun NowPlayingBar(
     title: String,
     isPlaying: Boolean,
     isBuffering: Boolean,
+    isFavorite: Boolean,
+    playbackSpeed: Float,
+    sleepTimerRemainingMs: Long,
     onToggle: () -> Unit,
     onLyrics: () -> Unit,
-    onOpen: () -> Unit
+    onOpen: () -> Unit,
+    onFavorite: () -> Unit,
+    onCycleSpeed: () -> Unit,
+    onCancelSleep: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val heartScale = remember { Animatable(1f) }
+    LaunchedEffect(isFavorite) {
+        if (isFavorite) {
+            heartScale.snapTo(0.5f)
+            heartScale.animateTo(
+                1f,
+                spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -805,12 +870,53 @@ private fun NowPlayingBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (sleepTimerRemainingMs > 0L) {
+                IconButton(onClick = onCancelSleep, modifier = Modifier.size(44.dp)) {
+                    Text(
+                        text = formatSleepTimer(sleepTimerRemainingMs),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.primary,
+                        maxLines = 1
+                    )
+                }
+            }
+            IconButton(onClick = onCycleSpeed, modifier = Modifier.size(44.dp)) {
+                Text(
+                    text = speedLabel(playbackSpeed),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onBackground,
+                    maxLines = 1
+                )
+            }
             IconButton(onClick = onLyrics, modifier = Modifier.size(44.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_book_open),
                     contentDescription = "Mode lirik",
                     tint = colors.onBackground,
                     modifier = Modifier.size(21.dp)
+                )
+            }
+            IconButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onFavorite()
+                },
+                modifier = Modifier.size(44.dp)
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart
+                    ),
+                    contentDescription = if (isFavorite) "Hapus dari favorit" else "Favoritkan audio",
+                    tint = if (isFavorite) colors.primary else colors.onBackground,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .graphicsLayer {
+                            scaleX = heartScale.value
+                            scaleY = heartScale.value
+                        }
                 )
             }
             IconButton(onClick = onToggle, modifier = Modifier.size(44.dp)) {
@@ -1119,8 +1225,7 @@ private fun copyAyah(context: Context, detail: SurahDetail, ayah: Ayah) {
 
 private fun shareAyah(context: Context, detail: SurahDetail, ayah: Ayah) {
     val text = buildAyahText(detail, ayah) +
-        "\n\nhttps://quran.com/${detail.meta.number}/${ayah.numberInSurah}" +
-        "\n\nDownload aplikasi Huvana gratis\nhttps://barz.web.id"
+        "\n\nDownload aplikasi Huvana gratis\nhttps://barz.web.id/huvana"
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, "${detail.meta.latinName} ${detail.meta.number}:${ayah.numberInSurah}")
@@ -1275,7 +1380,7 @@ private fun shareAyahImage(
             putExtra(
                 Intent.EXTRA_TEXT,
                 "QS. ${detail.meta.latinName} : ${ayah.numberInSurah}" +
-                    "\n\nDownload aplikasi Huvana gratis\nhttps://barz.web.id"
+                    "\n\nDownload aplikasi Huvana gratis\nhttps://barz.web.id/huvana"
             )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -1328,7 +1433,7 @@ private fun renderAyahCard(
     }
 
     val reference = "${detail.meta.latinName} · ${detail.meta.number}:${ayah.numberInSurah}"
-    val footer = "Huvana · quran.com/${detail.meta.number}/${ayah.numberInSurah}"
+    val footer = "Huvana - ${detail.meta.latinName} ${detail.meta.number}:${ayah.numberInSurah}"
     val label = "HUVANA · ${template.label.uppercase()}"
 
     val titleLayout = buildCardLayout(

@@ -119,6 +119,7 @@ import kotlin.math.roundToInt
 
 private enum class SurahFilter(val label: String) {
     ALL("Semua"),
+    FAVORITE("Favorit"),
     MAKKIYAH("Makkiyah"),
     MADANIYAH("Madaniyah")
 }
@@ -226,11 +227,12 @@ fun HomeScreen(
         }
     }
 
-    val visibleSurahs = remember(allSurahs, query, filter) {
+    val visibleSurahs = remember(allSurahs, query, filter, prefs.audioFavorites) {
         val q = query.trim()
         allSurahs.filter { surah ->
             val matchesFilter = when (filter) {
                 SurahFilter.ALL -> true
+                SurahFilter.FAVORITE -> prefs.isSurahAudioFavorite(surah.number)
                 SurahFilter.MAKKIYAH -> surah.place == "Makkiyah"
                 SurahFilter.MADANIYAH -> surah.place == "Madaniyah"
             }
