@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import android.provider.Settings
 import android.net.Uri
@@ -24,57 +25,128 @@ enum class NotificationAccess {
     CHANNEL_BLOCKED
 }
 
-/** Centralized notification channels, access diagnostics, and local tests. */
+/**
+ * Centralized notification channels, access diagnostics, and local tests.
+ *
+ * Semua channel pengingat memakai ID v2 dengan suara notifikasi default yang
+ * diset eksplisit, sehingga tidak ada notifikasi Huvana yang keluar senyap.
+ * Channel lama (v1) dihapus agar pengaturan suara baru benar-benar berlaku.
+ */
 object NotificationCenter {
 
-    const val REMINDER_CHANNEL_ID = "huvana_daily_reminder"
-    const val UPDATE_CHANNEL_ID = "huvana_app_updates"
-    const val FRIDAY_CHANNEL_ID = "huvana_friday"
-    const val EVENT_CHANNEL_ID = "huvana_islamic_events"
+    const val REMINDER_CHANNEL_ID = "huvana_daily_reminder_v2"
+    const val UPDATE_CHANNEL_ID = "huvana_app_updates_v2"
+    const val FRIDAY_CHANNEL_ID = "huvana_friday_v2"
+    const val EVENT_CHANNEL_ID = "huvana_islamic_events_v2"
     const val DOWNLOAD_CHANNEL_ID = "huvana_audio_downloads"
     const val PRAYER_CHANNEL_ID = "huvana_prayer_adhan_v1"
-    const val PRAYER_REMINDER_CHANNEL_ID = "huvana_prayer_reminders_v1"
-    const val MISS_YOU_CHANNEL_ID = "huvana_miss_you"
+    const val PRAYER_REMINDER_CHANNEL_ID = "huvana_prayer_reminders_v2"
+    const val MISS_YOU_CHANNEL_ID = "huvana_miss_you_v2"
+    const val RESULT_CHANNEL_ID = "huvana_results_v1"
+    const val VIDEO_CHANNEL_ID = "huvana_video_render_v1"
+
+    private val legacyChannelIds = listOf(
+        "huvana_daily_reminder",
+        "huvana_app_updates",
+        "huvana_friday",
+        "huvana_islamic_events",
+        "huvana_prayer_reminders_v1",
+        "huvana_miss_you"
+    )
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        legacyChannelIds.forEach { runCatching { manager.deleteNotificationChannel(it) } }
+        val defaultSound = defaultNotificationSound(context)
+        val soundAttributes = notificationSoundAttributes()
         manager.createNotificationChannels(
             listOf(
                 NotificationChannel(
                     REMINDER_CHANNEL_ID,
                     "Pengingat Baca Al-Qur'an",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = "Pengingat harian untuk membaca Al-Qur'an" },
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Pengingat harian untuk membaca Al-Qur'an"
+                    setSound(defaultSound, soundAttributes)
+                    enableVibration(true)
+                },
                 NotificationChannel(
                     UPDATE_CHANNEL_ID,
                     "Pembaruan Huvana",
                     NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = "Pemberitahuan saat versi Huvana terbaru tersedia" },
-                NotificationChannel(FRIDAY_CHANNEL_ID, "Hari Jumat", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Pengingat khusus amalan hari Jumat" },
-                NotificationChannel(EVENT_CHANNEL_ID, "Peristiwa Islam", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Countdown dan pengingat peristiwa Islam" },
+                ).apply {
+                    description = "Pemberitahuan saat versi Huvana terbaru tersedia"
+                    setSound(defaultSound, soundAttributes)
+                    enableVibration(true)
+                },
+                NotificationChannel(FRIDAY_CHANNEL_ID, "Hari Jumat", NotificationManager.IMPORTANCE_HIGH)
+                    .apply {
+                        description = "Pengingat khusus amalan hari Jumat"
+                        setSound(defaultSound, soundAttributes)
+                        enableVibration(true)
+                    },
+                NotificationChannel(EVENT_CHANNEL_ID, "Peristiwa Islam", NotificationManager.IMPORTANCE_HIGH)
+                    .apply {
+                        description = "Countdown dan pengingat peristiwa Islam"
+                        setSound(defaultSound, soundAttributes)
+                        enableVibration(true)
+                    },
                 NotificationChannel(DOWNLOAD_CHANNEL_ID, "Unduhan Audio", NotificationManager.IMPORTANCE_LOW)
                     .apply { description = "Progres unduhan audio offline" },
                 NotificationChannel(PRAYER_CHANNEL_ID, "Adzan Salat", NotificationManager.IMPORTANCE_HIGH)
                     .apply {
                         description = "Suara adzan saat waktu salat masuk"
                         setSound(adhanSound(context), adhanAudioAttributes())
+                        enableVibration(true)
                     },
                 NotificationChannel(
                     PRAYER_REMINDER_CHANNEL_ID,
                     "Pengingat Salat",
                     NotificationManager.IMPORTANCE_HIGH
-                ).apply { description = "Pengingat sebelum waktu salat masuk" },
+                ).apply {
+                    description = "Pengingat sebelum waktu salat masuk"
+                    setSound(defaultSound, soundAttributes)
+                    enableVibration(true)
+                },
                 NotificationChannel(
                     MISS_YOU_CHANNEL_ID,
                     "Pengingat Kangen",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = "Pesan hangat saat Huvana lama tidak dibuka" }
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Pesan hangat saat Huvana lama tidak dibuka"
+                    setSound(defaultSound, soundAttributes)
+                    enableVibration(true)
+                },
+                NotificationChannel(
+                    RESULT_CHANNEL_ID,
+                    "Hasil & Penyelesaian",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Kabar hasil proses: video lirik selesai, backup tersimpan, dan lainnya"
+                    setSound(defaultSound, soundAttributes)
+                    enableVibration(true)
+                },
+                NotificationChannel(
+                    VIDEO_CHANNEL_ID,
+                    "Proses Video Lirik",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "Progres pembuatan video lirik murottal"
+                }
             )
         )
     }
+
+    private fun defaultNotificationSound(context: Context): Uri =
+        runCatching { RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) }
+            .getOrDefault(Settings.System.DEFAULT_NOTIFICATION_URI)
+
+    private fun notificationSoundAttributes(): AudioAttributes =
+        AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
 
     fun access(context: Context, channelId: String = REMINDER_CHANNEL_ID): NotificationAccess {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -121,18 +193,23 @@ object NotificationCenter {
         }
     }
 
+    private fun openAppPendingIntent(context: Context, requestCode: Int, route: String? = null): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (!route.isNullOrBlank()) putExtra(MainActivity.EXTRA_NAV_ROUTE, route)
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     fun notifyDaily(context: Context, test: Boolean = false): Boolean {
         createChannels(context)
         if (access(context, REMINDER_CHANNEL_ID) != NotificationAccess.GRANTED) return false
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val openApp = PendingIntent.getActivity(
-            context,
-            if (test) TEST_NOTIFICATION_ID else REMINDER_NOTIFICATION_ID,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
         val body = if (test) {
             "Notifikasi Huvana berfungsi. Pengingat harian siap digunakan."
         } else {
@@ -143,10 +220,11 @@ object NotificationCenter {
             .setContentTitle(if (test) "Uji notifikasi Huvana" else "Waktunya membaca Al-Qur'an")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(openApp)
+            .setContentIntent(openAppPendingIntent(context, if (test) TEST_NOTIFICATION_ID else REMINDER_NOTIFICATION_ID))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .build()
         return runCatching {
             manager.notify(if (test) TEST_NOTIFICATION_ID else REMINDER_NOTIFICATION_ID, notification)
@@ -158,13 +236,14 @@ object NotificationCenter {
         createChannels(context)
         if (access(context, UPDATE_CHANNEL_ID) != NotificationAccess.GRANTED) return false
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_CHECK_UPDATE, true)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
         val openApp = PendingIntent.getActivity(
             context,
             tag.hashCode(),
-            Intent(context, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_CHECK_UPDATE, true)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
+            intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
@@ -216,15 +295,7 @@ object NotificationCenter {
         } else {
             "$cityName · ${prayer.label} pukul $timeLabel. Semoga salat kita diterima."
         }
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val pending = PendingIntent.getActivity(
-            context,
-            44_000 + prayer.ordinal,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pending = openAppPendingIntent(context, 44_000 + prayer.ordinal)
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_huvana)
             .setContentTitle(title)
@@ -269,24 +340,77 @@ object NotificationCenter {
         return runCatching { NotificationManagerCompat.from(context).notify(43_001, notification); true }.getOrDefault(false)
     }
 
+    /**
+     * Kabar hasil proses (video lirik selesai, backup selesai, dll).
+     * Selalu berbunyi lewat channel [RESULT_CHANNEL_ID].
+     */
+    fun notifyResult(
+        context: Context,
+        title: String,
+        text: String,
+        openRoute: String? = null,
+        requestCode: Int = RESULT_NOTIFICATION_ID
+    ): Boolean {
+        createChannels(context)
+        if (access(context, RESULT_CHANNEL_ID) != NotificationAccess.GRANTED) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return false
+        val notification = NotificationCompat.Builder(context, RESULT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_huvana)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openAppPendingIntent(context, requestCode, openRoute))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .build()
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(requestCode, notification)
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Notifikasi progres pembuatan video lirik (dipakai sebagai notifikasi foreground). */
+    fun notifyVideoProgress(
+        context: Context,
+        title: String,
+        stage: String,
+        progress: Int,
+        cancelPendingIntent: PendingIntent
+    ): android.app.Notification {
+        createChannels(context)
+        return NotificationCompat.Builder(context, VIDEO_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_huvana)
+            .setContentTitle(title)
+            .setContentText(stage)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setProgress(100, progress.coerceIn(0, 100), progress < 0)
+            .addAction(R.drawable.ic_close, "Batalkan", cancelPendingIntent)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+
     private fun notifySimple(context: Context, channel: String, id: Int, title: String, text: String): Boolean {
         createChannels(context)
         if (access(context, channel) != NotificationAccess.GRANTED) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
-        val pi = PendingIntent.getActivity(
-            context, id, Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
         val n = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_stat_huvana)
             .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(pi).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_DEFAULT).build()
+            .setContentIntent(openAppPendingIntent(context, id))
+            .setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL).build()
         return runCatching { NotificationManagerCompat.from(context).notify(id, n); true }.getOrDefault(false)
     }
 
     private const val REMINDER_NOTIFICATION_ID = 41_001
     private const val TEST_NOTIFICATION_ID = 41_002
     private const val UPDATE_NOTIFICATION_ID = 41_003
+    private const val RESULT_NOTIFICATION_ID = 41_005
 }

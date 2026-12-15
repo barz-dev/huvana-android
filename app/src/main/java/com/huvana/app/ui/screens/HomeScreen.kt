@@ -144,6 +144,7 @@ private class HomeActions(
     val openNavigation: () -> Unit,
     val openTajweed: () -> Unit,
     val openAudioDownloads: () -> Unit,
+    val openLyricVideo: () -> Unit,
     val openCalendar: () -> Unit,
     val openFriday: () -> Unit,
     val openPrayer: () -> Unit,
@@ -174,6 +175,7 @@ fun HomeScreen(
     onOpenNavigation: () -> Unit,
     onOpenTajweed: () -> Unit,
     onOpenAudioDownloads: () -> Unit,
+    onOpenLyricVideo: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenFriday: () -> Unit,
     onOpenPrayer: () -> Unit,
@@ -207,6 +209,7 @@ fun HomeScreen(
         openNavigation = onOpenNavigation,
         openTajweed = onOpenTajweed,
         openAudioDownloads = onOpenAudioDownloads,
+        openLyricVideo = onOpenLyricVideo,
         openCalendar = onOpenCalendar,
         openFriday = onOpenFriday,
         openPrayer = onOpenPrayer,
@@ -283,6 +286,10 @@ fun HomeScreen(
 
             item(key = "quick_actions") {
                 HomeQuickActions(actions = actions)
+            }
+
+            item(key = "lyric_promo") {
+                HomeLyricPromoCard(onOpen = onOpenLyricVideo)
             }
 
             item(key = "prayer") {
@@ -572,6 +579,56 @@ private fun HomeStatDivider() {
 }
 
 @Composable
+private fun HomeLyricPromoCard(onOpen: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 14.dp),
+        onClick = onOpen,
+        contentPadding = PaddingValues(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_video),
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Video Lirik Murottal",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onBackground
+                )
+                Text(
+                    "Baru: bikin video ayat + terjemahan ala lirik, langsung unduh & bagikan",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_forward),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun HomeQuickActions(actions: HomeActions) {
     val colors = MaterialTheme.colorScheme
     val items = listOf(
@@ -728,6 +785,7 @@ private fun ColumnScope.HomeFeatureMenu(actions: HomeActions, onClose: () -> Uni
             HomeMenuEntry("Hari Jumat", "Al-Kahf dan amalan", R.drawable.ic_notification, actions.openFriday)
         ),
         "Belajar & audio" to listOf(
+            HomeMenuEntry("Video lirik", "Bikin video ayat + terjemahan", R.drawable.ic_video, actions.openLyricVideo),
             HomeMenuEntry("Audio offline", "Unduh surah atau juz", R.drawable.ic_headphones, actions.openAudioDownloads),
             HomeMenuEntry("Panduan tajwid", "Warna dan latihan", R.drawable.ic_tune, actions.openTajweed)
         ),

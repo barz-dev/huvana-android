@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.TimePickerDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,6 +40,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -61,6 +68,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -73,6 +81,7 @@ import com.huvana.app.R
 import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.AppUpdateInfo
 import com.huvana.app.data.AppUpdateWorker
+import com.huvana.app.data.BackupCode
 import com.huvana.app.data.BackupRepository
 import com.huvana.app.data.NotificationAccess
 import com.huvana.app.data.NotificationCenter
@@ -90,7 +99,7 @@ import kotlin.math.roundToInt
 
 private const val PREVIEW_BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
 
-private enum class NotificationPermissionAction { ENABLE_REMINDER, SEND_TEST }
+private enum class NotificationPermissionAction { SEND_TEST }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,6 +116,12 @@ fun SettingsSheet(
     var updateStatus by remember { mutableStateOf<String?>(null) }
     var notificationStatus by remember { mutableStateOf<String?>(null) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
+    var showBackupCode by remember { mutableStateOf(false) }
+    var backupCode by remember { mutableStateOf<String?>(null) }
+    var generatingCode by remember { mutableStateOf(false) }
+    var showRestoreCode by remember { mutableStateOf(false) }
+    var restoreCodeInput by remember { mutableStateOf("") }
+    var restoreBusy by remember { mutableStateOf(false) }
     var notificationAccess by remember { mutableStateOf(NotificationCenter.access(context)) }
     var updateNotificationAccess by remember {
         mutableStateOf(NotificationCenter.access(context, NotificationCenter.UPDATE_CHANNEL_ID))
@@ -186,55 +201,59 @@ fun SettingsSheet(
         )
         if (granted) {
             AppUpdateWorker.runNow(context)
-            when (action) {
-                NotificationPermissionAction.ENABLE_REMINDER -> {
-                    prefs.updateReminder(true)
-                    ReminderScheduler.schedule(context, prefs.reminderHour, prefs.reminderMinute)
-                    notificationStatus = "Pengingat harian berhasil diaktifkan."
+            if (action == NotificationPermissionAction.SEND_TEST) {
+                notificationStatus = if (NotificationCenter.notifyDaily(context, test = true)) {
+                    "Notifikasi uji dikirim. Jika tidak terlihat, periksa mode Jangan Ganggu atau pembatasan baterai."
+                } else {
+                    "Notifikasi masih diblokir oleh sistem."
                 }
-                NotificationPermissionAction.SEND_TEST -> {
-                    notificationStatus = if (NotificationCenter.notifyDaily(context, test = true)) {
-                        "Notifikasi uji dikirim. Jika tidak terlihat, periksa mode Jangan Ganggu atau pembatasan baterai."
-                    } else {
-                        "Notifikasi masih diblokir oleh sistem."
-                    }
-                }
-                null -> Unit
             }
         } else {
-            if (action == NotificationPermissionAction.ENABLE_REMINDER) {
-                prefs.updateReminder(false)
-                ReminderScheduler.cancel(context)
-            }
             notificationStatus = "Izin notifikasi ditolak. Buka pengaturan Android untuk mengaktifkannya."
         }
     }
 
-    fun toggleReminder() {
-        if (prefs.reminderEnabled) {
-            prefs.updateReminder(false)
-            ReminderScheduler.cancel(context)
-            notificationStatus = "Pengingat harian dinonaktifkan."
-        } else {
-            notificationAccess = NotificationCenter.access(context)
-            when (notificationAccess) {
-                NotificationAccess.GRANTED -> {
-                    prefs.updateReminder(true)
-                    ReminderScheduler.schedule(context, prefs.reminderHour, prefs.reminderMinute)
-                    notificationStatus = "Pengingat harian berhasil diaktifkan."
-                }
-                NotificationAccess.PERMISSION_MISSING -> {
-                    permissionAction = NotificationPermissionAction.ENABLE_REMINDER
-                    prefs.markNotificationPermissionAsked()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
-                NotificationAccess.APP_BLOCKED,
-                NotificationAccess.CHANNEL_BLOCKED -> {
-                    notificationStatus = "Notifikasi diblokir. Aktifkan kembali melalui pengaturan Android."
-                    NotificationCenter.openSettings(context)
-                }
+    fun generateBackupCode() {
+        if (generatingCode) return
+        generatingCode = true
+        scope.launch {
+            val code = withContext(Dispatchers.IO) {
+                runCatching { BackupCode.buildCode(prefs) }.getOrNull()
+            }
+            generatingCode = false
+            if (code != null) {
+                backupCode = code
+                showBackupCode = true
+            } else {
+                backupStatus = "Kode backup gagal dibuat. Coba lagi."
+            }
+        }
+    }
+
+    fun copyBackupCode(code: String) {
+        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        runCatching { manager.setPrimaryClip(ClipData.newPlainText("Huvana backup", code)) }
+        backupStatus = "Kode backup disalin ke papan klip."
+    }
+
+    fun restoreFromCode(code: String) {
+        if (restoreBusy) return
+        restoreBusy = true
+        scope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = BackupCode.parseCode(code)
+                    prefs.importCompleteBackup(json)
+                }.getOrDefault(false)
+            }
+            restoreBusy = false
+            if (restored) {
+                showRestoreCode = false
+                restoreCodeInput = ""
+                backupStatus = "Kode backup berhasil dipulihkan. Aplikasi dimuat ulang."
+                (context as? Activity)?.recreate()
+            } else {
+                backupStatus = "Kode backup tidak valid atau rusak."
             }
         }
     }
@@ -268,10 +287,9 @@ fun SettingsSheet(
         TimePickerDialog(
             context,
             { _, hour, minute ->
-                prefs.updateReminder(prefs.reminderEnabled, hour, minute)
-                if (prefs.reminderEnabled) {
-                    ReminderScheduler.schedule(context, hour, minute)
-                }
+                prefs.updateReminder(true, hour, minute)
+                ReminderScheduler.schedule(context, hour, minute)
+                notificationStatus = "Pengingat harian dijadwalkan setiap pukul %02d:%02d.".format(hour, minute)
             },
             prefs.reminderHour,
             prefs.reminderMinute,
@@ -531,21 +549,87 @@ fun SettingsSheet(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            SettingToggle(
-                "Pengingat kangen",
-                "Notifikasi lucu kalau kamu lama nggak buka Huvana (12 jam, 1 hari, 2 hari, dan seterusnya)",
-                prefs.missYouEnabled
-            ) { prefs.updateMissYouEnabled(it) }
+            LiquidGlass(
+                radius = 14.dp,
+                tint = 0.06f,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_notification),
+                        contentDescription = null,
+                        tint = colors.onBackground,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Pengingat kangen", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+                        Text(
+                            "Selalu aktif. Muncul dengan suara setelah 12 jam tanpa membuka Huvana, lalu 1 hari, 2 hari, dan seterusnya.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.primaryContainer
+                    ) {
+                        Text(
+                            "Bawaan",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
 
             Spacer(Modifier.height(20.dp))
             Text("Pengingat harian", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(6.dp))
-            SettingToggle(
-                "Notifikasi baca harian",
-                if (prefs.reminderEnabled) "Dijadwalkan setiap hari sekitar pukul %02d:%02d".format(prefs.reminderHour, prefs.reminderMinute)
-                else "Kirim pengingat harian untuk membaca Al-Qur'an",
-                prefs.reminderEnabled
-            ) { toggleReminder() }
+            LiquidGlass(
+                radius = 14.dp,
+                tint = 0.06f,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_stat_huvana),
+                        contentDescription = null,
+                        tint = colors.onBackground,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Notifikasi baca harian", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+                        Text(
+                            "Selalu aktif, tidak bisa dimatikan. Dijadwalkan presisi dengan suara setiap pukul %02d:%02d.".format(
+                                prefs.reminderHour,
+                                prefs.reminderMinute
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.primaryContainer
+                    ) {
+                        Text(
+                            "Bawaan",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(8.dp))
             LiquidGlass(
                 onClick = { pickReminderTime() },
@@ -638,6 +722,24 @@ fun SettingsSheet(
             Spacer(Modifier.height(22.dp))
             Text("Backup & Ekspor", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { generateBackupCode() }, modifier = Modifier.weight(1f), shape = CircleShape, enabled = !generatingCode) {
+                    if (generatingCode) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.onPrimary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Membuat…")
+                    } else {
+                        Text("Kode Backup")
+                    }
+                }
+                OutlinedButton(onClick = { showRestoreCode = true }, modifier = Modifier.weight(1f), shape = CircleShape) { Text("Pulihkan Kode") }
+            }
+            Text(
+                "Kode backup berisi seluruh progres dan pengaturan TERKINI saat dibuat: bacaan, streak, khatam, bookmark, catatan, hafalan, favorit, hingga tema. Tampilkan kode, salin atau unduh filenya, lalu simpan di tempat aman.",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = { exportJson.launch("Huvana-backup.json") }, modifier = Modifier.weight(1f), shape = CircleShape) { Text("Backup JSON") }
                 OutlinedButton(onClick = { exportPdf.launch("Huvana-catatan.pdf") }, modifier = Modifier.weight(1f), shape = CircleShape) { Text("Ekspor PDF") }
@@ -748,6 +850,93 @@ fun SettingsSheet(
                 Text("Selesai", modifier = Modifier.padding(vertical = 4.dp))
             }
         }
+    }
+
+    if (showBackupCode) {
+        val code = backupCode.orEmpty()
+        AlertDialog(
+            onDismissRequest = { showBackupCode = false },
+            title = { Text("Kode Backup") },
+            text = {
+                Column {
+                    Text(
+                        "Kode ini berisi SEMUA progres dan pengaturan terkini. Salin, atau unduh sebagai file, lalu simpan di tempat aman.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Surface(
+                        color = colors.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                code,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = colors.onBackground,
+                                modifier = Modifier
+                                    .padding(12.dp)
+                                    .heightIn(max = 240.dp)
+                                    .verticalScroll(rememberScrollState())
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { copyBackupCode(code) }, shape = CircleShape) { Text("Salin Kode") }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { exportComplete.launch("Huvana-backup-lengkap.json") }) { Text("Unduh File") }
+                    TextButton(onClick = { showBackupCode = false }) { Text("Tutup") }
+                }
+            }
+        )
+    }
+
+    if (showRestoreCode) {
+        AlertDialog(
+            onDismissRequest = { if (!restoreBusy) showRestoreCode = false },
+            title = { Text("Pulihkan dari Kode") },
+            text = {
+                Column {
+                    Text(
+                        "Tempel kode backup yang pernah kamu salin. Seluruh pengaturan dan progres akan diganti dengan isi kode.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = restoreCodeInput,
+                        onValueChange = { restoreCodeInput = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
+                        enabled = !restoreBusy,
+                        placeholder = { Text("HV1.AAAA-BBBB-…") },
+                        textStyle = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { restoreFromCode(restoreCodeInput) },
+                    shape = CircleShape,
+                    enabled = !restoreBusy && restoreCodeInput.isNotBlank()
+                ) {
+                    if (restoreBusy) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.onPrimary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Memulihkan…")
+                    } else {
+                        Text("Pulihkan")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (!restoreBusy) showRestoreCode = false }) { Text("Batal") }
+            }
+        )
     }
 
 }

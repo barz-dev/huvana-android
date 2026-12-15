@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="shared" path="shared/" />
+    <files-path name="lyric_internal" path="lyric/" />
+    <external-files-path name="lyric_videos" path="Movies/Huvana-Video-Lirik/" />
 </paths>

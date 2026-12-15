@@ -152,6 +152,10 @@ class PrayerBootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED -> {
                 PrayerReminderScheduler.reschedule(context)
+                // Pulihkan juga pengingat harian dan pengingat kangen.
+                val prefs = AppPreferences(context.applicationContext)
+                ReminderScheduler.ensureScheduled(context, prefs.reminderHour, prefs.reminderMinute)
+                InactivityReminder.ensureScheduled(context)
                 HuvanaWidgetProvider.updateAll(context)
             }
         }

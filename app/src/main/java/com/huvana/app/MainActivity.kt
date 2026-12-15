@@ -45,13 +45,13 @@ class MainActivity : ComponentActivity() {
         NotificationCenter.createChannels(this)
         PrayerReminderScheduler.reschedule(this)
         AppUpdateWorker.schedule(this)
-        if (preferences.reminderEnabled) {
-            ReminderScheduler.ensureScheduled(
-                this,
-                preferences.reminderHour,
-                preferences.reminderMinute
-            )
-        }
+        // Pengingat harian selalu aktif (bawaan aplikasi): jadwal dipasang
+        // tanpa memandang flag lama.
+        ReminderScheduler.ensureScheduled(
+            this,
+            preferences.reminderHour,
+            preferences.reminderMinute
+        )
         if (preferences.fridayReminderEnabled) IslamicReminderScheduler.scheduleFriday(this, preferences.fridayReminderHour, preferences.fridayReminderMinute)
         if (preferences.thursdayNightReminder) IslamicReminderScheduler.scheduleThursdayNight(this)
         if (preferences.islamicEventNotifications) {

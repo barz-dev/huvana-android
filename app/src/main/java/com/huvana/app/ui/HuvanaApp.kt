@@ -51,6 +51,7 @@ import com.huvana.app.ui.screens.QuranNavigationScreen
 import com.huvana.app.ui.screens.TajweedGuideScreen
 import com.huvana.app.ui.screens.AudioDownloadsScreen
 import com.huvana.app.ui.screens.IslamicCalendarScreen
+import com.huvana.app.ui.screens.LyricVideoScreen
 import com.huvana.app.ui.screens.FridayScreen
 import com.huvana.app.ui.screens.KhatamScreen
 import com.huvana.app.ui.screens.PrayerScreen
@@ -191,6 +192,7 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                         onOpenNavigation = { navController.navigate("quran-navigation") },
                         onOpenTajweed = { navController.navigate("tajweed-guide") },
                         onOpenAudioDownloads = { navController.navigate("audio-downloads") },
+                        onOpenLyricVideo = { navController.navigate("lyric-video") },
                         onOpenCalendar = { navController.navigate("islamic-calendar") },
                         onOpenFriday = { navController.navigate("friday") },
                         onOpenPrayer = { navController.navigate("prayer") },
@@ -253,6 +255,20 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                 ) }
                 composable("tajweed-guide") { TajweedGuideScreen { navController.popBackStack() } }
                 composable("audio-downloads") { AudioDownloadsScreen(prefs) { navController.popBackStack() } }
+                composable(
+                    route = "lyric-video?surah={surah}",
+                    arguments = listOf(
+                        navArgument("surah") {
+                            type = NavType.IntType
+                            defaultValue = -1
+                        }
+                    )
+                ) { entry ->
+                    LyricVideoScreen(
+                        initialSurah = entry.arguments?.getInt("surah") ?: -1,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
                 composable("islamic-calendar") { IslamicCalendarScreen(prefs) { navController.popBackStack() } }
                 composable("friday") { FridayScreen(prefs, { navController.popBackStack() }, { navController.navigate("reader/18?ayah=1") }) }
                 composable("prayer") { PrayerScreen(prefs) { navController.popBackStack() } }
