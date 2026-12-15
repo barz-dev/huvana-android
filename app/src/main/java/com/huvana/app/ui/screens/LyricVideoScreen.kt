@@ -66,7 +66,7 @@ import com.huvana.app.R
 import com.huvana.app.data.QuranRepository
 import com.huvana.app.data.Reciter
 import com.huvana.app.data.Reciters
-import com.huvana.app.data.SurahMeta
+import com.huvana.app.model.SurahMeta
 import com.huvana.app.data.formatDuration
 import com.huvana.app.data.lyric.LyricVideoHistory
 import com.huvana.app.data.lyric.LyricVideoJob
@@ -826,7 +826,7 @@ private fun HistoryCard(
                         color = if (job.state == LyricVideoState.DONE) colors.primaryContainer else colors.surfaceVariant
                     ) {
                         Text(
-                            label(job.state),
+                            job.state.label(),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)

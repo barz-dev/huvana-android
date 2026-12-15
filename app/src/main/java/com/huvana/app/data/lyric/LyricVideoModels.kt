@@ -143,7 +143,10 @@ object LyricVideoHistory {
             val file = File(storeFile(context), FILE_NAME)
             val tmp = File(file.absolutePath + ".tmp")
             tmp.writeText(root.toString(2))
-            tmp.renameTo(file) || (tmp.copyTo(file, overwrite = true) && tmp.delete())
+            if (!tmp.renameTo(file)) {
+                tmp.copyTo(file, overwrite = true)
+                tmp.delete()
+            }
         }
     }
 
