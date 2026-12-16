@@ -1880,7 +1880,7 @@ private fun renderFullSurahImages(context: Context, detail: SurahDetail): List<F
             .setIncludePad(false)
             .build()
         val trPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0xB4000000
+            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0xB4000000.toInt()
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             textSize = 33f * scale
         }
@@ -1954,7 +1954,7 @@ private fun renderFullSurahImages(context: Context, detail: SurahDetail): List<F
             textAlign = Paint.Align.CENTER
         }
         val mutedCenter = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0x8C000000
+            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0x8C000000.toInt()
             textAlign = Paint.Align.CENTER
         }
 
@@ -1964,7 +1964,7 @@ private fun renderFullSurahImages(context: Context, detail: SurahDetail): List<F
                 textSize = 26f
                 typeface = sans
                 letterSpacing = 0.32f
-                color = (SURAH_CARD_AMBER and 0x00FFFFFF) or 0xD9000000
+                color = (SURAH_CARD_AMBER and 0x00FFFFFF) or 0xD9000000.toInt()
             }
             canvas.drawText("HUVANA · AL-QUR'AN DIGITAL", SURAH_PAGE_W / 2f, 118f, label)
             val title = inkCenter.apply { textSize = 64f; typeface = sans }
