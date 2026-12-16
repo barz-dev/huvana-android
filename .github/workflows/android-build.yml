@@ -81,14 +81,23 @@ jobs:
           printf '%s\n' \
             "**Unduh:** [Huvana-v${VERSION}-android.apk](../../releases/download/${TAG}/Huvana-v${VERSION}-android.apk)" \
             "" \
-            "**Perbaikan utama — video lirik tidak berhenti di tengah lagi:**" \
-            "- Durasi tiap ayat kini dihitung dari audio yang benar-benar didekode (PCM nyata), bukan metadata MP3 yang sering salah — bacaan tidak terpotong di tengah kata dan video tuntas sampai ayat terakhir" \
-            "- Audio diturunkan ke PCM 44,1 kHz stereo lebih dahulu, lalu disalurkan tanpa dekoder di tengah render — tidak ada proses macet di tengah jalan" \
-            "- Penutup render wajib: EOS audio & video tercetak penuh sebelum video dianggap selesai; bila encoder gagal, aplikasi melaporkan gagal secara jelas (tidak lagi menyimpan MP4 pendek diam-diam)" \
-            "- Progress baru: tahap Menganalisis audio ayat N sebelum Membuat video" \
+            "**Perbaikan utama — video tidak lagi beku hanya bersuara:**" \
+            "- Akar masalah ditemukan: stempel waktu frame video dikirim dalam microdetik padahal sistem menuntut nanodetik — seluruh ribuan frame termuat dalam ±60 ms sehingga gambar tampak beku di satu frame padahal audio jalan utuh" \
+            "- Sekarang setiap frame diberi stempel waktu nanodetik yang benar; gambar bergerak penuh sepanjang audio" \
             "" \
-            "**Watermark lebih kecil & elegan:**" \
-            "- Teks barz-developer transparan kini kecil di sudut kiri atas, sebaris dengan Huvana di sudut kanan atas — tidak menutupi lirik maupun konten" \
+            "**Tampilan video baru — persis fitur Mode Lirik (ala rekam layar):**" \
+            "- Header judul surah + nama Arab + qari, seperti layar lirik aplikasi" \
+            "- Daftar ayat bergulir otomatis ayat-per-ayat mengikuti audio dari awal sampai akhir: ayat aktif besar & terang dengan animasi pop masuk, ayat lain redup, terjemahan + label Ayat N di bawah ayat aktif" \
+            "- Panel pemutar di bawah: visualizer bar mengikuti intensitas bacaan nyata (RMS dari audio), slider progres, waktu berjalan/total, tombol prev/putar/next" \
+            "- Latar tetap hidup (gradien drift, pola geometri islami, sinar, partikel emas, glow bernapas) tanpa mengganggu keterbacaan lirik" \
+            "" \
+            "**Api Semangat 3D:**" \
+            "- Lebih besar, badan api bergradien vertikal, inti radial memancar, kilau specular, halo ganda" \
+            "- Saat kartu Ritme Tilawah ditekan, api menyala-naik membesar dengan pegas — tidak flat lagi" \
+            "" \
+            "**Fitur tambahan di Mode Lirik:**" \
+            "- Tombol salin ayat aktif (Arab + terjemahan + lokasi) langsung ke papan klip" \
+            "- Tombol buat Video Lirik langsung dari pemutar (surah & qari yang sedang diputar)" \
             "" \
             "- Pembaruan dapat dipasang langsung dari aplikasi (Pengaturan → Periksa pembaruan)" \
             "- APK ditandatangani kunci rilis stabil Huvana — pembaruan tidak bentrok" \
