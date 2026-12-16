@@ -14,11 +14,25 @@ android {
         applicationId = "com.huvana.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.4.1"
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        // Keystore stabil yang di-commit di repo (signing/huvana-release.keystore).
+        // WAJIB: semua build CI memakai kunci yang sama supaya APK baru bisa
+        // menggantikan APK lama di perangkat (update di tempat). Tanpa ini,
+        // setiap runner CI men-generate debug keystore acak dan Android menolak
+        // pembaruan dengan error "bentrok dengan aplikasi yang sudah ada".
+        create("huvana") {
+            storeFile = rootProject.file("signing/huvana-release.keystore")
+            storePassword = "huvana-release"
+            keyAlias = "huvana"
+            keyPassword = "huvana-release"
         }
     }
 
@@ -26,9 +40,13 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Signed with the same key as previous builds so existing installs
-            // can update in place. This is a side-loaded open source app.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signature konsisten antar rilis (lihat signingConfigs di atas).
+            // Aplikasi ini di-side-load dari GitHub Releases, bukan Play Store.
+            signingConfig = if (rootProject.file("signing/huvana-release.keystore").exists()) {
+                signingConfigs.getByName("huvana")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

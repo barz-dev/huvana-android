@@ -86,12 +86,59 @@ class LyricVideoService : android.app.Service() {
 
     private fun startForegroundSafely(spec: LyricVideoSpec) {
         val notification = progressNotification(spec, "Menyiapkan…", 0)
-        val type = if (Build.VERSION.SDK_INT >= 35) {
+        // Rantai fallback tipe foreground service. Jika startForeground melempar
+        // (ForegroundServiceStartNotAllowedException / tipe tidak valid — biasanya
+        // saat dialog sistem seperti izin baterai menutupi aplikasi), kita coba
+        // tipe lain lalu tipe 0; bila semuanya gagal, layanan berhenti dengan
+        // rapi. TANPA try/catch di sini aplikasi bisa langsung FC begitu tombol
+        // "Buat Video Lirik" ditekan.
+        val requestedType = if (Build.VERSION.SDK_INT >= 35) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
         } else {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         }
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+        val types = if (Build.VERSION.SDK_INT >= 29) {
+            listOf(requestedType, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, 0)
+        } else {
+            listOf(0)
+        }
+        var started = false
+        for (type in types) {
+            try {
+                if (type == 0) {
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, 0)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        startForeground(NOTIFICATION_ID, notification)
+                    }
+                } else {
+                    ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+                }
+                started = true
+                break
+            } catch (t: Throwable) {
+                android.util.Log.w("LyricVideoService", "startForeground tipe $type gagal: ${t.message}")
+            }
+        }
+        if (!started) {
+            // Jangan biarkan aplikasi mati; tandai gagal dengan aman.
+            serviceScope.launch {
+                LyricVideoHistory.markAllStaleAsFailed(
+                    this@LyricVideoService,
+                    reason = "Sistem menolak proses latar belakang. Coba lagi dari dalam aplikasi."
+                )
+                _uiState.value = LyricVideoUiState(
+                    state = LyricVideoState.FAILED,
+                    stage = "Gagal",
+                    error = "Proses tidak diizinkan sistem. Buka aplikasi lalu tekan Buat Video lagi.",
+                    surahName = spec.surahName,
+                    reciterName = spec.reciterName
+                )
+                runCatching { ServiceCompat.stopForeground(this@LyricVideoService, ServiceCompat.STOP_FOREGROUND_REMOVE) }
+                stopSelf()
+            }
+        }
     }
 
     private fun progressNotification(spec: LyricVideoSpec, stage: String, progress: Int): Notification {

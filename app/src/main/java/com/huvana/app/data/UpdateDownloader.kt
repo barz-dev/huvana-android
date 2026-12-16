@@ -230,11 +230,29 @@ class InstallStatusReceiver : BroadcastReceiver() {
             runCatching { File(path).delete() }
         }
         if (status != PackageInstaller.STATUS_SUCCESS) {
-            Toast.makeText(
-                context,
-                "Pemasangan pembaruan gagal. Coba unduh kembali dari Huvana.",
-                Toast.LENGTH_LONG
-            ).show()
+            val detail = runCatching {
+                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
+            }.getOrDefault("")
+            val message = when {
+                // INSTALL_FAILED_UPDATE_INCOMPATIBLE: APK lama di perangkat
+                // ditandatangani kunci yang berbeda. Penyebab historis: rilis
+                // lama Huvana di-build CI dengan debug keystore acak. Solusi
+                // pengguna: hapus aplikasi lama SEKALI, pasang ulang rilis baru;
+                // setelah itu semua pembaruan berikutnya terpasang langsung.
+                detail.contains("INCOMPATIBLE", ignoreCase = true) ||
+                    detail.contains("signature", ignoreCase = true) ||
+                    detail.contains("tapak tangan", ignoreCase = true) ||
+                    detail.contains("bentrok", ignoreCase = true) ->
+                    "Pembaruan tidak bisa menimpa Huvana lama karena tanda tangan digital versi lama berbeda. Hapus dulu Huvana versi lama, lalu pasang versi baru sekali ini saja — setelah itu pembaruan berikutnya terpasang langsung tanpa konflik."
+                detail.contains("INSUFFICIENT_STORAGE", ignoreCase = true) ||
+                    detail.contains("storage", ignoreCase = true) ->
+                    "Penyimpanan penuh. Bersihkan ruang lalu coba pasang pembaruan lagi."
+                detail.contains("downgrade", ignoreCase = true) ->
+                    "Versi di perangkat lebih baru dari pembaruan ini. Tidak ada yang perlu dilakukan."
+                detail.isNotBlank() -> "Pemasangan gagal: $detail"
+                else -> "Pemasangan pembaruan gagal. Coba unduh kembali dari Huvana."
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
 

@@ -20,6 +20,9 @@ captures/
 *.apks
 *.keystore
 *.jks
+# Keystore rilis di-commit sengaja agar SEMUA build CI memakai signature
+# yang sama -> pembaruan di dalam aplikasi bisa terpasang tanpa "bentrok".
+!signing/huvana-release.keystore
 
 # OS/misc
 .DS_Store

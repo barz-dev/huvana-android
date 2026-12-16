@@ -188,6 +188,35 @@ object LyricVideoHistory {
 
     fun byId(context: Context, jobId: String): LyricVideoJob? =
         synchronized(this) { store(context).firstOrNull { it.id == jobId } }
+
+    /**
+     * Tandai pekerjaan lama yang masih "aktif" (QUEUED/PREPARING/RENDERING)
+     * sebagai gagal. Dipakai saat aplikasi dibuka kembali: kalau proses render
+     * tiba-tiba mati karena sistem/FC, riwayat tidak boleh tergantung selamanya
+     * di status "Menyiapkan".
+     */
+    fun markAllStaleAsFailed(context: Context, olderThanMs: Long = 30 * 60 * 1000L, reason: String? = null): Int {
+        val now = System.currentTimeMillis()
+        var changed = 0
+        synchronized(this) {
+            store(context).forEach { job ->
+                if (job.state == LyricVideoState.QUEUED ||
+                    job.state == LyricVideoState.PREPARING ||
+                    job.state == LyricVideoState.RENDERING
+                ) {
+                    if (now - job.createdAtMs >= olderThanMs || reason != null) {
+                        job.state = LyricVideoState.FAILED
+                        job.progress = 0
+                        job.stage = "Gagal"
+                        job.error = reason ?: "Proses berhenti sebelum selesai. Tekan Coba lagi."
+                        changed++
+                    }
+                }
+            }
+        }
+        if (changed > 0) persist(context)
+        return changed
+    }
 }
 
 /** Direktori keluaran video lirik. */

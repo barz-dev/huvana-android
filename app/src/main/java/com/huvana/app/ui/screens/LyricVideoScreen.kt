@@ -56,11 +56,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.huvana.app.R
 import com.huvana.app.data.QuranRepository
@@ -105,6 +108,11 @@ fun LyricVideoScreen(
     var pendingSaveJob by remember { mutableStateOf<LyricVideoJob?>(null) }
     var saveStatus by remember { mutableStateOf<String?>(null) }
     var showBatteryDialog by remember { mutableStateOf(false) }
+    // Jangan mulai render saat dialog sistem (izin baterai) masih menutupi
+    // aplikasi — sistem bisa menganggap Huvana berada di latar belakang dan
+    // menolak foreground service (itu penyebab FC saat menekan Buat Video).
+    // Tandai saja, lalu mulai begitu pengguna kembali ke layar.
+    var pendingStartAfterResume by rememberSaveable { mutableStateOf(false) }
 
     val legacyWriteLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -134,9 +142,19 @@ fun LyricVideoScreen(
             reciterId = reciter.id,
             reciterName = reciter.name
         )
-        LyricVideoService.start(context, spec)
+        runCatching { LyricVideoService.start(context, spec) }
         refresh()
         step = 2
+    }
+
+    fun resumePendingStart() {
+        if (!pendingStartAfterResume) return
+        pendingStartAfterResume = false
+        val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager
+        val exempt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
+        } else true
+        if (exempt) startNow() else showBatteryDialog = true
     }
 
     fun requestBackgroundThenStart() {
@@ -177,6 +195,13 @@ fun LyricVideoScreen(
     }
 
     LaunchedEffect(Unit) {
+        // Riwayat yang tertahan "Menyiapkan/Membuat video" dari sesi sebelumnya
+        // (mis. aplikasi dimatikan sistem saat render) ditandai gagal agar
+        // pengguna bisa menekan Coba lagi — bukan melihat progres maya selamanya.
+        // Dilewati bila service sedang benar-benar menjalankan pekerjaan.
+        if (!LyricVideoService.uiState.value.active) {
+            LyricVideoHistory.markAllStaleAsFailed(context)
+        }
         try {
             surahs = QuranRepository.getSurahs(context)
             if (initialSurah in 1..114) {
@@ -189,6 +214,17 @@ fun LyricVideoScreen(
     }
     LaunchedEffect(Unit) {
         LyricVideoService.uiState.collect { refresh() }
+    }
+
+    // Mulai render hanya saat pengguna sudah kembali di layar (setelah dialog
+    // izin baterai tertutup). Di sinilah aman memulai foreground service.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumePendingStart()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val filtered = remember(surahs, query) {
@@ -527,7 +563,13 @@ fun LyricVideoScreen(
                         onPlay = { playVideo(context, job) },
                         onShare = { shareVideo(context, job) },
                         onSave = { saveStatus = trySaveVideo(job) },
-                        onDelete = { pendingDelete = job }
+                        onDelete = { pendingDelete = job },
+                        onRetry = if (job.state == LyricVideoState.FAILED) {
+                            {
+                                runCatching { LyricVideoService.start(context, job.toSpec()) }
+                                refresh()
+                            }
+                        } else null
                     )
                 }
             }
@@ -573,7 +615,10 @@ fun LyricVideoScreen(
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             )
                         }
-                        startNow()
+                        // JANGAN langsung startNow() di sini: dialog sistem masih
+                        // menutupi aplikasi sehingga foreground service bisa
+                        // ditolak (FC). Mulai setelah pengguna kembali ke layar.
+                        pendingStartAfterResume = true
                     }) { Text("Izinkan & Buat") }
                 },
                 dismissButton = {
@@ -791,7 +836,8 @@ private fun HistoryCard(
     onPlay: () -> Unit,
     onShare: () -> Unit,
     onSave: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onRetry: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val file = job.filePath?.let { File(it) }?.takeIf { it.exists() }
@@ -860,6 +906,14 @@ private fun HistoryCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.error
                     )
+                    if (onRetry != null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onRetry,
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                        ) { Text("Coba lagi") }
+                    }
                 }
                 if (job.state == LyricVideoState.DONE) {
                     Spacer(Modifier.height(8.dp))

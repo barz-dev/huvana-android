@@ -83,6 +83,7 @@ import com.huvana.app.data.AppUpdateInfo
 import com.huvana.app.data.AppUpdateWorker
 import com.huvana.app.data.BackupCode
 import com.huvana.app.data.BackupRepository
+import com.huvana.app.data.CrashGuard
 import com.huvana.app.data.NotificationAccess
 import com.huvana.app.data.NotificationCenter
 import com.huvana.app.data.ReminderScheduler
@@ -835,6 +836,72 @@ fun SettingsSheet(
                             }
                         ) {
                             Text("Periksa channel pembaruan", color = colors.onBackground)
+                        }
+                    }
+
+                    // ---- Laporan masalah (crash otomatis) ----
+                    Spacer(Modifier.height(16.dp))
+                    var crashReport by remember { mutableStateOf<String?>(null) }
+                    var crashVisible by remember { mutableStateOf(CrashGuard.hasCrash(context)) }
+                    Text(
+                        "Laporkan masalah",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.onBackground
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        if (crashVisible) {
+                            "Huvana tercatat pernah keluar mendadak. Detail teknisnya siap dibagikan supaya cepat diperbaiki."
+                        } else {
+                            "Tidak ada catatan error. Kalau aplikasi tiba-tiba keluar, buka bagian ini lagi lalu bagikan laporannya."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    if (crashVisible) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    val report = crashReport ?: CrashGuard.report(context).orEmpty()
+                                    crashReport = report
+                                    runCatching {
+                                        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+                                            .setPrimaryClip(ClipData.newPlainText("Huvana laporan", report))
+                                    }
+                                    updateStatus = "Laporan error disalin. Tempel ke chat developer."
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, colors.outline)
+                            ) { Text("Salin", color = colors.onBackground) }
+                            OutlinedButton(
+                                onClick = {
+                                    val report = crashReport ?: CrashGuard.report(context).orEmpty()
+                                    crashReport = report
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent.createChooser(
+                                                Intent(Intent.ACTION_SEND)
+                                                    .setType("text/plain")
+                                                    .putExtra(Intent.EXTRA_SUBJECT, "Laporan masalah Huvana")
+                                                    .putExtra(Intent.EXTRA_TEXT, report),
+                                                "Bagikan laporan"
+                                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, colors.outline)
+                            ) { Text("Bagikan", color = colors.onBackground) }
+                            TextButton(
+                                onClick = {
+                                    CrashGuard.clear(context)
+                                    crashVisible = false
+                                    crashReport = null
+                                }
+                            ) { Text("Hapus", color = colors.onSurfaceVariant) }
                         }
                     }
                 }

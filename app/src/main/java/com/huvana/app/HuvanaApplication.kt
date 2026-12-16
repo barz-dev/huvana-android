@@ -17,6 +17,8 @@ class HuvanaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // Rekam jejak error sebelum proses mati — bisa dibagikan dari Pengaturan.
+        com.huvana.app.data.CrashGuard.install(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 startedCount++
