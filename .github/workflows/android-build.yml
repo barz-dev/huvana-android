@@ -81,13 +81,18 @@ jobs:
           printf '%s\n' \
             "**Unduh:** [Huvana-v${VERSION}-android.apk](../../releases/download/${TAG}/Huvana-v${VERSION}-android.apk)" \
             "" \
-            "**Perbaikan besar — Video Lirik tidak lagi tampil hitam:**" \
-            "- Mesin render diganti ke jalur OpenGL/Surface: isi & warna frame kini selalu tampil di semua perangkat" \
-            "- Teks ayat Arab dan terjemahan di dalam video dibuat lebih besar (hingga 124px)" \
+            "**Video Lirik redesign sinematik (tidak ada frame polos lagi):**" \
+            "- Adegan intro (judul surah berornamen) dan outro (segel brand Huvana)" \
+            "- Latar berlapis animasi: tampilan aplikasi Huvana bergerak parallax, pola geometri islami, sinar cahaya, partikel debu emas berkelip, glow bernapas, vignette sinematik" \
+            "- Animasi ayat: masuk halus (fade + geser + skala), efek Ken Burns (zoom + pan), keluar menyatu, chip nomor ayat pegas" \
+            "- Watermark barz-developer kini teks transparan miring — tanpa kotak" \
+            "- Perbaikan teks Arab terpotong di tepi layar" \
+            "- Perbaikan sinkronisasi audio-visual (audio tidak lagi mendahului tampilan ayat)" \
             "" \
-            "**Fitur baru — Bagikan Ayat:**" \
-            "- Satu tombol bagikan per ayat dengan 3 mode: Bagikan Teks, Bagikan sebagai Foto (4 template kartu), dan Simpan Foto ke Galeri" \
-            "- Ukuran foto kartu menyesuaikan panjang ayat" \
+            "**Fitur baru — Bagikan Surah Lengkap:**" \
+            "- Tombol bagikan di top bar surah + seksi SELURUH SURAH di sheet ayat" \
+            "- Mode teks: seluruh ayat Arab + terjemahan, tanpa terpotong" \
+            "- Mode foto: kartu berbrand Huvana; surah pendek satu halaman tinggi menyesuaikan isi, surah panjang otomatis dipecah beberapa halaman 1080x2560" \
             "" \
             "- Pembaruan dapat dipasang langsung dari aplikasi (Pengaturan → Periksa pembaruan)" \
             "- APK ditandatangani kunci rilis stabil Huvana — pembaruan tidak bentrok" \
