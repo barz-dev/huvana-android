@@ -2,8 +2,10 @@ package com.huvana.app.data.lyric
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.RectF
@@ -73,7 +75,9 @@ object LyricVideoRenderer {
     private const val COLOR_AMBER = 0xFFE3A455.toInt()
     private const val COLOR_IVORY = 0xFFF2E9DC.toInt()
 
-    private const val VERSE_GAP_US = 350_000L
+    private const val VERSE_GAP_US = 500_000L
+    private const val INTRO_US = 2_400_000L
+    private const val OUTRO_US = 2_800_000L
     private const val WATERMARK_TEXT = "barz-developer"
     private const val BRAND_TEXT = "Huvana"
     private const val SAMPLE_RATE = 44_100
@@ -149,7 +153,7 @@ object LyricVideoRenderer {
         // 3. Ukur durasi tiap ayat dan susun timeline.
         onProgress(0.30f, "Mengukur durasi ayat…")
         val spans = ArrayList<VerseSpan>(files.size)
-        var cursorUs = 500_000L // lead-in singkat sebelum ayat pertama.
+        var cursorUs = INTRO_US // adegan pembuka sebelum ayat pertama.
         files.forEachIndexed { index, file ->
             ensureNotCanceled(isCanceled)
             val durUs = measureDurationUs(file)
@@ -165,7 +169,7 @@ object LyricVideoRenderer {
             cursorUs += durUs + VERSE_GAP_US
         }
         if (spans.isEmpty()) throw LyricVideoRenderException("Tidak ada ayat untuk diproses.")
-        val totalUs = spans.last().endUs + 1_200_000L
+        val totalUs = spans.last().endUs + OUTRO_US
         val totalSeconds = totalUs / 1_000_000.0
 
         // 4. Parameter keluaran adaptif.
@@ -176,10 +180,10 @@ object LyricVideoRenderer {
             else -> 10
         }
         val bitrate = when {
-            totalSeconds <= 60 -> 8_000_000
-            totalSeconds <= 300 -> 5_000_000
-            totalSeconds <= 900 -> 3_500_000
-            else -> 2_500_000
+            totalSeconds <= 60 -> 12_000_000
+            totalSeconds <= 300 -> 8_000_000
+            totalSeconds <= 900 -> 6_000_000
+            else -> 3_500_000
         }
 
         // 5. Encode.
@@ -716,6 +720,16 @@ object LyricVideoRenderer {
                     return true
                 }
 
+                // Pembuka & jeda antar ayat: keheningan hingga awal slot ayat
+                // berikutnya, sehingga audio selalu sejajar dengan visual.
+                val startSamples = spans[verseIndex].startUs * SAMPLE_RATE / 1_000_000L
+                if (samplesFed < startSamples) {
+                    val fill = min(startSamples - samplesFed, 4_400L)
+                    pendingPcm = ByteArray((fill * 2 * CHANNELS).toInt())
+                    pendingOffset = 0
+                    return true
+                }
+
                 if (decoder == null && !decoderEosSeen) {
                     openVerse(verseIndex)
                 }
@@ -1020,6 +1034,18 @@ object LyricVideoRenderer {
     // Menggambar frame
     // ---------------------------------------------------------------------
 
+    /**
+     * Penggambar frame video lirik versi sinematik.
+     *
+     * Struktur adegan: INTRO (judul surah berornamen) -> AYAT (satu per satu
+     * dengan animasi masuk, Ken Burns, dan keluar) -> OUTRO (segel brand).
+     *
+     * Latar berlapis agar tidak ada frame yang polos: gradien yang bergerak
+     * halus, mock tampilan aplikasi Huvana ber-scroll parallax, pola geometri
+     * islami yang drift, sinar cahaya berputar pelan, partikel debu emas yang
+     * berkelip, glow yang "bernapas", dan vignette sinematik. Watermark
+     * "barz-developer" digambar sebagai teks transparan miring (tanpa kotak).
+     */
     private class FrameDrawer(
         context: Context,
         private val spec: LyricVideoSpec,
@@ -1029,21 +1055,95 @@ object LyricVideoRenderer {
         private val amiri: Typeface = ResourcesCompat.getFont(context, R.font.amiri) ?: Typeface.DEFAULT
         private val sans: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
+        private val contentWidth = WIDTH - 2 * 108
+
+        // Rect & path dideklarasikan lebih dulu: dipakai saat membangun lapisan
+        // yang di-cache di bawah (urutan inisialisasi properti Kotlin).
+        private val rect = RectF()
+        private val path = android.graphics.Path()
+
+        // ------------------------------------------------------------------
+        // Lapisan yang dirender sekali lalu dipakai ulang tiap frame
+        // ------------------------------------------------------------------
+
+        /** Mock tampilan aplikasi Huvana sebagai latar parallax. */
+        private val appMock: Bitmap = buildAppMock()
+
+        /** Ubin pola bintang segi delapan, digambar seamless. */
+        private val patternTile: Bitmap = buildPatternTile()
+
+        private val patternShader = BitmapShader(patternTile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        private val patternMatrix = Matrix()
+        private val patternPaint = Paint().apply { shader = patternShader }
+
         private val bgPaint = Paint().apply {
             shader = LinearGradient(
-                0f, 0f, 0f, HEIGHT.toFloat(),
+                0f, -140f, 0f, HEIGHT * 1.14f,
                 COLOR_BG_TOP, COLOR_BG_BOTTOM,
                 Shader.TileMode.CLAMP
             )
         }
+        private val bgMatrix = Matrix()
+
+        /** Glow hangat di tengah yang bernapas (alpha dianimasikan). */
         private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                WIDTH * 0.5f, HEIGHT * 0.44f, WIDTH * 0.8f,
-                (COLOR_AMBER and 0x00FFFFFF) or 0x26000000,
+                WIDTH * 0.5f, HEIGHT * 0.42f, WIDTH * 0.9f,
+                (COLOR_AMBER and 0x00FFFFFF) or 0x3A000000,
                 (COLOR_AMBER and 0x00FFFFFF) or 0x00000000,
                 Shader.TileMode.CLAMP
             )
         }
+
+        /** Gelap lembut di belakang teks ayat supaya selalu terbaca. */
+        private val stagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                WIDTH * 0.5f, HEIGHT * 0.46f, WIDTH * 0.86f,
+                intArrayOf(0xB30E0C09.toInt(), 0x6E0E0C09.toInt(), 0x000E0C09),
+                floatArrayOf(0f, 0.58f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+
+        /** Vignette sinematik di tepi frame. */
+        private val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                WIDTH * 0.5f, HEIGHT * 0.47f, WIDTH * 1.06f,
+                intArrayOf(0x000E0C09, 0x000E0C09, 0x8C0E0C09.toInt(), 0xD90E0C09.toInt()),
+                floatArrayOf(0f, 0.55f, 0.84f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+
+        /** Sinar cahaya dari atas (god rays). */
+        private val rayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, HEIGHT * 0.92f,
+                intArrayOf(0x3BE3A455.toInt(), 0x14E3A455.toInt(), 0x00E3A455),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+
+        /** Kilau berjalan pada bar progres. */
+        private val shimmerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 150f, 0f,
+                intArrayOf(0x00F2E9DC, 0x96F2E9DC.toInt(), 0x00F2E9DC),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        private val shimmerMatrix = Matrix()
+
+        private val scrimPaint = Paint().apply { color = 0x7D0E0C09.toInt() }
+
+        // ------------------------------------------------------------------
+        // Kuas teks & bentuk
+        // ------------------------------------------------------------------
+
+        private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
         private val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_IVORY
             alpha = 235
@@ -1053,41 +1153,50 @@ object LyricVideoRenderer {
             textAlign = Paint.Align.RIGHT
         }
         private val brandDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
+
+        /** Watermark tengah: teks transparan besar, TANPA kotak/latar. */
         private val watermarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_IVORY
-            alpha = 46
-            textSize = 48f
+            alpha = 26
+            textSize = 112f
             typeface = sans
-            letterSpacing = 0.24f
+            letterSpacing = 0.30f
             textAlign = Paint.Align.CENTER
         }
+
         private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = (COLOR_AMBER and 0x00FFFFFF) or 0x32000000
         }
+        private val pillStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = (COLOR_AMBER and 0x00FFFFFF) or 0x46000000
+            style = Paint.Style.STROKE
+            strokeWidth = 2.5f
+        }
         private val pillTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_AMBER
-            textSize = 34f
+            textSize = 36f
             typeface = sans
             textAlign = Paint.Align.CENTER
         }
         private val surahPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_IVORY
-            alpha = 175
+            alpha = 178
             textSize = 30f
             typeface = sans
+            letterSpacing = 0.06f
             textAlign = Paint.Align.CENTER
         }
         private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_IVORY
             alpha = 215
-            textSize = 30f
+            textSize = 31f
             typeface = sans
             textAlign = Paint.Align.CENTER
             letterSpacing = 0.05f
         }
         private val creditPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_IVORY
-            alpha = 150
+            alpha = 152
             textSize = 27f
             typeface = sans
             textAlign = Paint.Align.CENTER
@@ -1097,85 +1206,701 @@ object LyricVideoRenderer {
             alpha = 42
         }
         private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
-        private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        private val rect = RectF()
+        private val glowHeadPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+        private val ornamentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            alpha = 200
+            strokeWidth = 3f
+        }
+        private val ornamentFaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            alpha = 70
+            strokeWidth = 3f
+        }
+        private val cornerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            alpha = 56
+            strokeWidth = 3f
+        }
+
+        // Kuas adegan intro
+        private val introLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            textSize = 34f
+            typeface = sans
+            letterSpacing = 0.52f
+            textAlign = Paint.Align.CENTER
+        }
+        private val introTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            textSize = 44f
+            typeface = sans
+            letterSpacing = 0.14f
+            textAlign = Paint.Align.CENTER
+        }
+        private val introArabicPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            alpha = 240
+            textSize = 148f
+            typeface = amiri
+            textAlign = Paint.Align.CENTER
+        }
+        private val introSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            alpha = 178
+            textSize = 31f
+            typeface = sans
+            letterSpacing = 0.08f
+            textAlign = Paint.Align.CENTER
+        }
+
+        // Kuas adegan outro
+        private val outroRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            alpha = 130
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+        }
+        private val outroRingFaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            alpha = 56
+            style = Paint.Style.STROKE
+            strokeWidth = 2.5f
+        }
+        private val outroWordPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            textSize = 96f
+            typeface = sans
+            letterSpacing = 0.06f
+            textAlign = Paint.Align.CENTER
+        }
+        private val outroSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            alpha = 220
+            textSize = 36f
+            typeface = sans
+            letterSpacing = 0.24f
+            textAlign = Paint.Align.CENTER
+        }
+        private val outroMutedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            alpha = 150
+            textSize = 30f
+            typeface = sans
+            letterSpacing = 0.08f
+            textAlign = Paint.Align.CENTER
+        }
+
+        /** Partikel debu emas dengan parameter deterministik (hasil render stabil). */
+        private class Particle(
+            val rx: Float,
+            val ry: Float,
+            val radius: Float,
+            val speed: Float,
+            val sway: Float,
+            val swayFreq: Float,
+            val phase: Float,
+            val twinkle: Float,
+            val amber: Boolean
+        )
+
+        private val particles: List<Particle> = buildParticles()
+        private val particleAmberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
+        private val particleIvoryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_IVORY }
 
         private var art: VerseArt? = null
-        private val contentWidth = WIDTH - 2 * 72
+
+        // ------------------------------------------------------------------
+        // Gambar satu frame
+        // ------------------------------------------------------------------
 
         fun draw(tUs: Long, bitmap: Bitmap, canvas: Canvas) {
+            val tSec = tUs / 1_000_000f
+
+            // L0: gradien dasar dengan drift halus.
+            bgMatrix.setTranslate(0f, kotlin.math.sin(tSec * 0.21f) * 46f)
+            (bgPaint.shader as LinearGradient).setLocalMatrix(bgMatrix)
             canvas.drawColor(COLOR_BG_TOP)
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), bgPaint)
+
+            // L1: mock aplikasi ber-scroll parallax + scrim gelap.
+            val mockH = appMock.height.toFloat()
+            val scroll = tSec * 26f
+            var mockY = -mod(scroll, mockH)
+            bitmapPaint.alpha = 255
+            while (mockY < HEIGHT) {
+                canvas.drawBitmap(appMock, 0f, mockY, bitmapPaint)
+                mockY += mockH
+            }
+            canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), scrimPaint)
+
+            // L2: pola geometri islami drift.
+            patternMatrix.setTranslate(
+                mod(tSec * 9f, patternTile.width.toFloat()),
+                -mod(tSec * 6f, patternTile.height.toFloat())
+            )
+            patternShader.setLocalMatrix(patternMatrix)
+            patternPaint.alpha = 30
+            canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), patternPaint)
+
+            // L3: sinar cahaya berputar pelan.
+            drawRays(canvas, tSec)
+
+            // L4: glow hangat yang bernapas.
+            val breathe = 0.5f + 0.5f * kotlin.math.sin(tSec * 0.55f)
+            glowPaint.alpha = (52 + 40 * breathe).toInt().coerceIn(40, 96)
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), glowPaint)
 
-            // Watermark tengah: digambar lebih dulu supaya teks ayat di atasnya.
-            canvas.drawText(WATERMARK_TEXT, WIDTH / 2f, HEIGHT * 0.5f, watermarkPaint)
+            // L5: partikel debu emas.
+            drawParticles(canvas, tSec)
 
-            // Brand kecil di sudut atas kanan.
+            // L6: watermark tengah — teks transparan miring, tanpa kotak.
+            drawWatermark(canvas, tSec)
+
+            // L7: isi adegan (intro / ayat / outro).
+            val outroStartUs = spans.last().endUs
+            when {
+                tUs < INTRO_US -> drawIntro(canvas, tUs)
+                tUs >= outroStartUs -> drawOutro(canvas, (tUs - outroStartUs).coerceAtLeast(0L))
+                else -> drawVerse(canvas, tUs)
+            }
+
+            // L8: chrome — brand, progres, jam, kredit.
+            drawChrome(canvas, tUs)
+
+            // L9: vignette + ornamen sudut.
+            canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), vignettePaint)
+            drawCornerOrnaments(canvas)
+        }
+
+        // ------------------------------------------------------------------
+        // Adegan
+        // ------------------------------------------------------------------
+
+        private fun drawIntro(canvas: Canvas, tUs: Long) {
+            val fadeIn = easeOutCubic((tUs / 650_000f).coerceIn(0f, 1f))
+            val fadeOut = 1f - easeInCubic(((tUs - (INTRO_US - 480_000L)) / 480_000f).coerceIn(0f, 1f))
+            val alpha = (fadeIn * fadeOut * 255f).toInt().coerceIn(0, 255)
+            if (alpha <= 0) return
+            val pop = easeOutBack((tUs / 950_000f).coerceIn(0f, 1f))
+
+            canvas.save()
+            canvas.translate(WIDTH * 0.5f, HEIGHT * 0.42f)
+            canvas.scale(0.94f + 0.06f * pop, 0.94f + 0.06f * pop)
+            canvas.translate(-WIDTH * 0.5f, -HEIGHT * 0.42f)
+
+            // Label brand kecil di atas.
+            introLabelPaint.alpha = (alpha * 0.9f).toInt().coerceAtMost(255)
+            canvas.drawText("HUVANA", WIDTH * 0.5f, HEIGHT * 0.265f, introLabelPaint)
+
+            // Ornamen atas: garis membuka + wajik.
+            drawOrnament(canvas, WIDTH * 0.5f, HEIGHT * 0.305f, easeOutCubic((tUs / 900_000f).coerceIn(0f, 1f)), alpha)
+
+            // Nama surah Arab (skala pop halus).
+            introArabicPaint.alpha = alpha
+            canvas.drawText(spec.surahArabic, WIDTH * 0.5f, HEIGHT * 0.435f, introArabicPaint)
+
+            // Nama latin + nomor.
+            introTitlePaint.alpha = alpha
+            canvas.drawText(
+                "${spec.surahName}  ·  QS ${spec.surah}",
+                WIDTH * 0.5f, HEIGHT * 0.505f, introTitlePaint
+            )
+
+            // Subjudul: murottal + qari.
+            introSubPaint.alpha = (alpha * 0.85f).toInt().coerceAtMost(255)
+            canvas.drawText(
+                "Murottal  ·  ${spec.reciterName}",
+                WIDTH * 0.5f, HEIGHT * 0.555f, introSubPaint
+            )
+
+            // Ornamen bawah.
+            drawOrnament(canvas, WIDTH * 0.5f, HEIGHT * 0.60f, easeOutCubic(((tUs - 250_000L) / 900_000f).coerceIn(0f, 1f)), alpha)
+            canvas.restore()
+        }
+
+        private fun drawVerse(canvas: Canvas, tUs: Long) {
+            var index = 0
+            for (i in spans.indices) {
+                if (tUs < spans[i].endUs + VERSE_GAP_US || i == spans.lastIndex) {
+                    index = i
+                    break
+                }
+            }
+            val span = spans[index]
+            val windowStart = span.startUs
+            val windowEnd = if (index == spans.lastIndex) span.endUs else spans[index + 1].startUs
+            val windowDur = (windowEnd - windowStart).coerceAtLeast(1L)
+            val p = ((tUs - windowStart).toFloat() / windowDur).coerceIn(0f, 1f)
+
+            val entrance = easeOutCubic(((tUs - windowStart) / 560_000f).coerceIn(0f, 1f))
+            val exit = easeInCubic(((tUs - (windowEnd - 520_000L)) / 520_000f).coerceIn(0f, 1f))
+            val alpha = (entrance * (1f - exit) * 255f).toInt().coerceIn(0, 255)
+            if (alpha <= 2) return
+
+            // Panggung gelap di belakang teks agar kontras.
+            stagePaint.alpha = (alpha * 0.72f).toInt().coerceIn(0, 190)
+            canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), stagePaint)
+
+            val verseArt = ensureArt(span)
+
+            // Susun blok: Arab di atas, terjemahan di bawah, di tengah zona aman.
+            val zoneTop = HEIGHT * 0.315f
+            val zoneBottom = HEIGHT * 0.775f
+            val gapY = 56f
+            val blockH = verseArt.arabic.height + gapY + verseArt.translation.height
+            val blockTop = zoneTop + ((zoneBottom - zoneTop - blockH) / 2f).coerceAtLeast(0f)
+            val arabicCenterY = blockTop + verseArt.arabic.height / 2f
+
+            // Ken Burns: zoom 1.0 -> 1.045 + geser halus, arah bergantian per ayat.
+            val kenScale = 1f + 0.045f * easeInOutSine(p)
+            val entranceScale = 0.94f + 0.06f * entrance
+            val exitScale = 1f + 0.05f * exit
+            val scale = entranceScale * kenScale * exitScale
+            val panDir = if (index % 2 == 0) -1f else 1f
+            val panX = panDir * 34f * easeInOutSine(p)
+            val panY = -26f * p
+
+            canvas.save()
+            canvas.translate(WIDTH * 0.5f + panX, arabicCenterY + panY)
+            canvas.scale(scale, scale)
+            canvas.translate(-WIDTH * 0.5f, -arabicCenterY)
+
+            // Jejak gerak (pseudo motion blur) saat masuk.
+            if (entrance < 0.85f) {
+                val ghost = (alpha * 0.14f).toInt().coerceIn(0, 255)
+                bitmapPaint.alpha = ghost
+                canvas.drawBitmap(verseArt.arabic, (WIDTH - verseArt.arabic.width) / 2f, blockTop + 18f, bitmapPaint)
+                bitmapPaint.alpha = (ghost / 2).coerceAtMost(255)
+                canvas.drawBitmap(verseArt.arabic, (WIDTH - verseArt.arabic.width) / 2f, blockTop + 36f, bitmapPaint)
+            }
+
+            bitmapPaint.alpha = alpha
+            canvas.drawBitmap(verseArt.arabic, (WIDTH - verseArt.arabic.width) / 2f, blockTop, bitmapPaint)
+
+            val translationY = blockTop + verseArt.arabic.height + gapY
+            bitmapPaint.alpha = (alpha * 0.9f).toInt().coerceAtMost(255)
+            canvas.drawBitmap(verseArt.translation, (WIDTH - verseArt.translation.width) / 2f, translationY, bitmapPaint)
+            canvas.restore()
+
+            // Chip nomor ayat: masuk dengan efek pegas.
+            val pillScale = easeOutBack(((tUs - windowStart) / 430_000f).coerceIn(0f, 1f))
+            val pillAlpha = (entrance * 255f).toInt().coerceIn(0, 255)
+            drawAyahPill(canvas, index, pillScale, pillAlpha)
+        }
+
+        private fun drawAyahPill(canvas: Canvas, index: Int, pillScale: Float, alpha: Int) {
+            val span = spans[index]
+            val ayahLabel = "${span.ayah} / ${spans.last().ayah}"
+            val labelWidth = pillTextPaint.measureText(ayahLabel)
+            val pillWidth = labelWidth + 104f
+            val pillTop = 168f
+            val cx = WIDTH * 0.5f
+            val cy = pillTop + 34f
+
+            canvas.save()
+            canvas.translate(cx, cy)
+            val s = pillScale.coerceAtLeast(0.0001f)
+            canvas.scale(s, s)
+            canvas.translate(-cx, -cy)
+
+            pillPaint.alpha = (alpha * 0.82f).toInt().coerceIn(0, 255)
+            pillStroke.alpha = (alpha * 0.9f).toInt().coerceIn(0, 255)
+            rect.set(cx - pillWidth / 2f, pillTop, cx + pillWidth / 2f, pillTop + 68f)
+            canvas.drawRoundRect(rect, 34f, 34f, pillPaint)
+            canvas.drawRoundRect(rect, 34f, 34f, pillStroke)
+            pillTextPaint.alpha = alpha
+            canvas.drawText(ayahLabel, cx, pillTop + 46f, pillTextPaint)
+            canvas.restore()
+
+            surahPaint.alpha = (alpha * 0.7f).toInt().coerceIn(0, 255)
+            canvas.drawText(
+                "${spec.surahName} · ${spec.reciterName}",
+                WIDTH * 0.5f, pillTop + 116f, surahPaint
+            )
+        }
+
+        private fun drawOutro(canvas: Canvas, elapsedUs: Long) {
+            val fadeIn = easeOutCubic((elapsedUs / 750_000f).coerceIn(0f, 1f))
+            val p = (elapsedUs.toFloat() / OUTRO_US).coerceIn(0f, 1f)
+            val alpha = (fadeIn * 255f).toInt().coerceIn(0, 255)
+            if (alpha <= 0) return
+            val scale = 1f + 0.045f * easeInOutSine(p)
+
+            canvas.save()
+            canvas.translate(WIDTH * 0.5f, HEIGHT * 0.44f)
+            canvas.scale(scale, scale)
+            canvas.translate(-WIDTH * 0.5f, -HEIGHT * 0.44f)
+            val cy = HEIGHT * 0.44f
+
+            // Segel: cincin ganda + kata brand.
+            outroRingFaint.alpha = (alpha * 0.5f).toInt().coerceIn(0, 255)
+            canvas.drawCircle(WIDTH * 0.5f, cy, 205f, outroRingFaint)
+            outroRingPaint.alpha = (alpha * 0.62f).toInt().coerceIn(0, 255)
+            canvas.drawCircle(WIDTH * 0.5f, cy, 168f, outroRingPaint)
+
+            outroWordPaint.alpha = alpha
+            canvas.drawText("Huvana", WIDTH * 0.5f, cy + 14f, outroWordPaint)
+
+            outroSubPaint.alpha = (alpha * 0.95f).toInt().coerceAtMost(255)
+            canvas.drawText("BARZ-DEVELOPER", WIDTH * 0.5f, cy + 268f, outroSubPaint)
+
+            outroMutedPaint.alpha = (alpha * 0.8f).toInt().coerceIn(0, 255)
+            canvas.drawText(
+                "Dibuat dengan Huvana  ·  Video Lirik Murottal",
+                WIDTH * 0.5f, cy + 326f, outroMutedPaint
+            )
+
+            drawOrnament(canvas, WIDTH * 0.5f, cy - 238f, easeOutCubic((elapsedUs / 1_100_000f).coerceIn(0f, 1f)), alpha)
+            canvas.restore()
+        }
+
+        // ------------------------------------------------------------------
+        // Chrome: brand, progres, jam, kredit
+        // ------------------------------------------------------------------
+
+        private fun drawChrome(canvas: Canvas, tUs: Long) {
+            // Brand kecil sudut kanan atas.
             canvas.drawText(BRAND_TEXT, WIDTH - 46f, 110f, brandPaint)
             canvas.drawCircle(
                 WIDTH - 46f - brandPaint.measureText(BRAND_TEXT) - 26f, 99f, 9f, brandDotPaint
             )
 
-            val span = spanAt(tUs)
-            val localUs = (tUs - span.startUs).coerceAtLeast(0L)
-            val fadeIn = (localUs / 450_000.0).coerceIn(0.0, 1.0)
-            val alpha = (fadeIn * 255).toInt()
-
-            // Chip nomor ayat di tengah atas.
-            val ayahLabel = "${span.ayah} / ${spans.last().ayah}"
-            val labelWidth = pillTextPaint.measureText(ayahLabel)
-            val pillWidth = labelWidth + 96f
-            val pillTop = 152f
-            rect.set(
-                (WIDTH - pillWidth) / 2f, pillTop,
-                (WIDTH + pillWidth) / 2f, pillTop + 64f
-            )
-            canvas.drawRoundRect(rect, 32f, 32f, pillPaint)
-            canvas.drawText(ayahLabel, WIDTH / 2f, pillTop + 45f, pillTextPaint)
-            canvas.drawText(
-                "${spec.surahName} · ${spec.reciterName}",
-                WIDTH / 2f, pillTop + 104f, surahPaint
-            )
-
-            val verseArt = ensureArt(span)
-            val arabicX = (WIDTH - verseArt.arabic.width) / 2f
-            val arabicCenterY = HEIGHT * 0.40f
-            val arabicY = arabicCenterY - verseArt.arabic.height / 2f
-            bitmapPaint.alpha = alpha
-            canvas.drawBitmap(verseArt.arabic, arabicX, arabicY, bitmapPaint)
-
-            val translationY = (arabicY + verseArt.arabic.height + 58f)
-                .coerceAtMost(HEIGHT * 0.84f - verseArt.translation.height)
-            bitmapPaint.alpha = (alpha * 0.9).toInt().coerceAtMost(255)
-            canvas.drawBitmap(verseArt.translation, (WIDTH - verseArt.translation.width) / 2f, translationY, bitmapPaint)
-
-            // Progres di bagian bawah.
+            // Progres + jam + kredit.
             val progress = if (totalUs > 0) (tUs.toDouble() / totalUs).coerceIn(0.0, 1.0) else 0.0
             val barLeft = 84f
             val barRight = WIDTH - 84f
-            val barY = HEIGHT - 152f
+            val barY = HEIGHT - 170f
             rect.set(barLeft, barY, barRight, barY + 10f)
             canvas.drawRoundRect(rect, 5f, 5f, trackPaint)
-            rect.set(barLeft, barY, barLeft + (barRight - barLeft) * progress.toFloat(), barY + 10f)
-            canvas.drawRoundRect(rect, 5f, 5f, progressPaint)
+            val filledW = (barRight - barLeft) * progress.toFloat()
+            if (filledW > 4f) {
+                rect.set(barLeft, barY, barLeft + filledW, barY + 10f)
+                canvas.drawRoundRect(rect, 5f, 5f, progressPaint)
+
+                // Kilau berjalan di atas bagian terisi.
+                val tSec = tUs / 1_000_000f
+                val sx = barLeft + mod(tSec * 210f, filledW + 160f) - 80f
+                shimmerMatrix.setTranslate(sx, 0f)
+                (shimmerPaint.shader as LinearGradient).setLocalMatrix(shimmerMatrix)
+                canvas.save()
+                canvas.clipRect(barLeft, barY - 1f, barLeft + filledW, barY + 11f)
+                canvas.drawRect(barLeft, barY, barRight, barY + 10f, shimmerPaint)
+                canvas.restore()
+
+                // Kepala bar yang menyala dan berdenyut.
+                val pulse = 0.5f + 0.5f * kotlin.math.sin(tSec * 2.6f)
+                glowHeadPaint.alpha = (150 + 80 * pulse).toInt().coerceIn(0, 255)
+                val head = barLeft + filledW
+                canvas.drawBitmap(glowHead(), head - 52f, barY - 46f, glowHeadPaint)
+            }
             canvas.drawText(
                 "${formatClock(tUs / 1000)}  /  ${formatClock(totalUs / 1000)}",
-                WIDTH / 2f, barY - 42f, timePaint
+                WIDTH * 0.5f, barY - 44f, timePaint
             )
             canvas.drawText(
                 "Dibuat dengan $BRAND_TEXT · Video Lirik Murottal",
-                WIDTH / 2f, barY + 66f, creditPaint
+                WIDTH * 0.5f, barY + 64f, creditPaint
             )
         }
 
-        private fun spanAt(tUs: Long): VerseSpan {
-            if (tUs <= spans.first().startUs) return spans.first()
-            for (i in spans.indices) {
-                if (tUs < spans[i].endUs + VERSE_GAP_US) return spans[i]
+        // ------------------------------------------------------------------
+        // Elemen latar
+        // ------------------------------------------------------------------
+
+        private fun drawRays(canvas: Canvas, tSec: Float) {
+            val w = WIDTH * 0.24f
+            val h = HEIGHT * 1.05f
+            for (i in 0..1) {
+                val cx = if (i == 0) WIDTH * 0.30f else WIDTH * 0.74f
+                val ang = -16f + i * 34f + kotlin.math.sin(tSec * 0.13f + i * 2.1f) * 5f
+                canvas.save()
+                canvas.translate(cx, -90f)
+                canvas.rotate(ang)
+                rayPaint.alpha = (16 + 9 * kotlin.math.sin(tSec * 0.36f + i * 1.7f)).toInt().coerceIn(8, 28)
+                canvas.drawRect(-w / 2f, 0f, w / 2f, h, rayPaint)
+                canvas.restore()
             }
-            return spans.last()
         }
+
+        private fun drawParticles(canvas: Canvas, tSec: Float) {
+            val loop = 1.12f
+            for (pt in particles) {
+                val rawY = pt.ry * loop - tSec * pt.speed
+                val y = mod(rawY, loop) / loop * (HEIGHT + 120f) - 60f
+                val x = pt.rx * WIDTH + kotlin.math.sin(tSec * pt.swayFreq + pt.phase) * pt.sway
+                val tw = 0.5f + 0.5f * kotlin.math.sin(tSec * pt.twinkle + pt.phase)
+                val coreAlpha = (46f + 150f * tw).toInt().coerceIn(0, 255)
+                val haloAlpha = (coreAlpha * 0.32f).toInt().coerceIn(0, 255)
+                val paint = if (pt.amber) particleAmberPaint else particleIvoryPaint
+                // halo lembut
+                paint.alpha = haloAlpha
+                canvas.drawCircle(x, y, pt.radius * 2.6f, paint)
+                // inti
+                paint.alpha = coreAlpha
+                canvas.drawCircle(x, y, pt.radius, paint)
+            }
+        }
+
+        private fun drawWatermark(canvas: Canvas, tSec: Float) {
+            canvas.save()
+            canvas.translate(WIDTH * 0.5f, HEIGHT * 0.47f)
+            canvas.rotate(-11f)
+            val drift = kotlin.math.sin(tSec * 0.16f) * 38f
+            watermarkPaint.alpha = (24 + 5 * kotlin.math.sin(tSec * 0.42f)).toInt().coerceIn(18, 32)
+            canvas.drawText(WATERMARK_TEXT.uppercase(Locale.ROOT), drift, 0f, watermarkPaint)
+            canvas.restore()
+        }
+
+        private fun drawCornerOrnaments(canvas: Canvas) {
+            val inset = 36f
+            val arm = 64f
+            val top = 118f
+            val bottom = HEIGHT - 118f
+            // Kiri atas
+            canvas.drawLine(inset, top, inset, top + arm, cornerPaint)
+            canvas.drawLine(inset, top, inset + arm, top, cornerPaint)
+            // Kanan atas
+            canvas.drawLine(WIDTH - inset, top, WIDTH - inset, top + arm, cornerPaint)
+            canvas.drawLine(WIDTH - inset, top, WIDTH - inset - arm, top, cornerPaint)
+            // Kiri bawah
+            canvas.drawLine(inset, bottom, inset, bottom - arm, cornerPaint)
+            canvas.drawLine(inset, bottom, inset + arm, bottom, cornerPaint)
+            // Kanan bawah
+            canvas.drawLine(WIDTH - inset, bottom, WIDTH - inset, bottom - arm, cornerPaint)
+            canvas.drawLine(WIDTH - inset, bottom, WIDTH - inset - arm, bottom, cornerPaint)
+        }
+
+        /** Garis ornamen dengan wajik di tengah, lebar tumbuh sesuai progress. */
+        private fun drawOrnament(canvas: Canvas, cx: Float, cy: Float, progress: Float, alpha: Int) {
+            val halfMax = 190f
+            val half = halfMax * progress.coerceIn(0f, 1f)
+            ornamentPaint.alpha = (alpha * 0.85f).toInt().coerceIn(0, 255)
+            ornamentFaint.alpha = (alpha * 0.4f).toInt().coerceIn(0, 255)
+            canvas.drawLine(cx - half, cy, cx - 26f, cy, ornamentFaint)
+            canvas.drawLine(cx + 26f, cy, cx + half, cy, ornamentFaint)
+            // Wajik tengah.
+            path.reset()
+            path.moveTo(cx, cy - 13f)
+            path.lineTo(cx + 13f, cy)
+            path.lineTo(cx, cy + 13f)
+            path.lineTo(cx - 13f, cy)
+            path.close()
+            canvas.drawPath(path, ornamentPaint)
+            // Titik ujung.
+            canvas.drawCircle(cx - half, cy, 5f, ornamentPaint)
+            canvas.drawCircle(cx + half, cy, 5f, ornamentPaint)
+        }
+
+        // ------------------------------------------------------------------
+        // Prerender lapisan latar
+        // ------------------------------------------------------------------
+
+        /** Mock tampilan beranda Huvana — digambar sekali, jadi latar parallax. */
+        private fun buildAppMock(): Bitmap {
+            val w = WIDTH
+            val h = 2560
+            val bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bm)
+            val panel = 0xFF171310.toInt()
+            c.drawColor(panel)
+
+            val cardBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF211B14.toInt() }
+            val cardStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = (COLOR_AMBER and 0x00FFFFFF) or 0x2E000000
+                style = Paint.Style.STROKE
+                strokeWidth = 2f
+            }
+            val amberFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
+            val amberFaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = (COLOR_AMBER and 0x00FFFFFF) or 0x40000000
+            }
+            val trackFaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = (COLOR_IVORY and 0x00FFFFFF) or 0x26000000
+            }
+            fun label(size: Float, alpha: Int, align: Paint.Align = Paint.Align.LEFT) =
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_IVORY
+                    this.alpha = alpha
+                    textSize = size
+                    typeface = sans
+                    this.textAlign = align
+                }
+            val title44 = label(44f, 232)
+            val name34 = label(34f, 214)
+            val sub24 = label(24f, 140)
+            val section26 = label(26f, 150).apply { letterSpacing = 0.28f }
+            val arabicName = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_IVORY
+                alpha = 216
+                textSize = 48f
+                typeface = amiri
+                textAlign = Paint.Align.RIGHT
+            }
+            val arabicHero = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_AMBER
+                alpha = 210
+                textSize = 66f
+                typeface = amiri
+                textAlign = Paint.Align.RIGHT
+            }
+
+            // Header: logo + nama aplikasi.
+            c.drawCircle(98f, 122f, 46f, amberFaint)
+            c.drawCircle(98f, 122f, 46f, cardStroke)
+            c.drawCircle(98f, 122f, 23f, amberFill)
+            c.drawCircle(108f, 114f, 21f, Paint().apply { color = panel })
+            c.drawText("Huvana", 174f, 116f, title44)
+            c.drawText("Al-Qur'an Digital", 174f, 156f, sub24)
+
+            // Kartu lanjutkan membaca.
+            rect.set(84f, 226f, w - 84f, 452f)
+            c.drawRoundRect(rect, 30f, 30f, cardBg)
+            c.drawRoundRect(rect, 30f, 30f, cardStroke)
+            c.drawText("LANJUTKAN MEMBACA", 132f, 292f, section26)
+            c.drawText("Al-Baqarah", 132f, 352f, label(46f, 232))
+            c.drawText("Ayat 123 dari 286", 132f, 400f, sub24)
+            rect.set(132f, 418f, w - 280f, 430f)
+            c.drawRoundRect(rect, 6f, 6f, trackFaint)
+            rect.set(132f, 418f, 132f + (w - 280f - 132f) * 0.43f, 430f)
+            c.drawRoundRect(rect, 6f, 6f, amberFill)
+            c.drawText("البقرة", w - 132f, 372f, arabicHero)
+
+            // Pill pencarian.
+            rect.set(84f, 492f, w - 84f, 572f)
+            c.drawRoundRect(rect, 40f, 40f, cardBg)
+            c.drawRoundRect(rect, 40f, 40f, cardStroke)
+            c.drawCircle(136f, 532f, 14f, cardStroke)
+            c.drawLine(146f, 542f, 158f, 554f, cardStroke)
+            c.drawText("Cari surah, tema, juz…", 186f, 542f, sub24)
+
+            // Label daftar.
+            c.drawText("DAFTAR SURAH", 84f, 648f, section26)
+
+            // Lima kartu surah.
+            val samples = arrayOf(
+                Triple("الفاتحة", "Al-Fatihah", "Pembuka · 7 ayat"),
+                Triple("البقرة", "Al-Baqarah", "Sapi · 286 ayat"),
+                Triple("آل عمران", "Ali 'Imran", "Keluarga Imran · 200 ayat"),
+                Triple("النساء", "An-Nisa", "Wanita · 176 ayat"),
+                Triple("الاخلاص", "Al-Ikhlas", "Ikhlas · 4 ayat")
+            )
+            var y = 690f
+            samples.forEachIndexed { i, item ->
+                rect.set(84f, y, w - 84f, y + 156f)
+                c.drawRoundRect(rect, 26f, 26f, cardBg)
+                c.drawRoundRect(rect, 26f, 26f, cardStroke)
+                c.drawCircle(172f, y + 78f, 40f, cardStroke)
+                c.drawText((i + 1).toString(), 172f, y + 92f, label(34f, 200, Paint.Align.CENTER))
+                c.drawText(item.second, 246f, y + 74f, name34)
+                c.drawText(item.third, 246f, y + 116f, sub24)
+                c.drawText(item.first, w - 136f, y + 92f, arabicName)
+                y += 156f + 24f
+            }
+
+            // Bar navigasi bawah.
+            val navTop = h - 196f
+            rect.set(84f, navTop, w - 84f, h - 84f)
+            c.drawRoundRect(rect, 56f, 56f, cardBg)
+            c.drawRoundRect(rect, 56f, 56f, cardStroke)
+            val items = arrayOf("Baca", "Audio", "Doa", "Lain")
+            val step = (w - 168f) / items.size
+            items.forEachIndexed { i, name ->
+                val cx = 84f + step * i + step / 2f
+                c.drawCircle(cx, navTop + 52f, if (i == 0) 16f else 12f, if (i == 0) amberFill else trackFaint)
+                c.drawText(name, cx, navTop + 92f, label(23f, if (i == 0) 200 else 120, Paint.Align.CENTER))
+            }
+            return bm
+        }
+
+        /** Ubin pola bintang segi delapan yang seamless. */
+        private fun buildPatternTile(): Bitmap {
+            val s = 360
+            val bm = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bm)
+            val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = (COLOR_AMBER and 0x00FFFFFF) or 0x5E000000
+                style = Paint.Style.STROKE
+                strokeWidth = 2.5f
+            }
+            val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = (COLOR_AMBER and 0x00FFFFFF) or 0x2A000000
+                style = Paint.Style.STROKE
+                strokeWidth = 2f
+            }
+
+            fun square(cx: Float, cy: Float, radius: Float, angleDeg: Float, paint: Paint) {
+                val rot = Math.toRadians(angleDeg.toDouble())
+                val cos = kotlin.math.cos(rot).toFloat()
+                val sin = kotlin.math.sin(rot).toFloat()
+                val p = android.graphics.Path()
+                for (i in 0..3) {
+                    val a = Math.toRadians((45.0 + 90.0 * i))
+                    val px = kotlin.math.cos(a).toFloat() * radius
+                    val py = kotlin.math.sin(a).toFloat() * radius
+                    val rx = px * cos - py * sin + cx
+                    val ry = px * sin + py * cos + cy
+                    if (i == 0) p.moveTo(rx, ry) else p.lineTo(rx, ry)
+                }
+                p.close()
+                c.drawPath(p, paint)
+            }
+
+            // Bintang pusat.
+            square(s * 0.5f, s * 0.5f, 108f, 0f, line)
+            square(s * 0.5f, s * 0.5f, 108f, 45f, line)
+            // Wajik di tepi agar ubin menyambung mulus.
+            square(0f, 0f, 42f, 0f, faint)
+            square(s.toFloat(), 0f, 42f, 0f, faint)
+            square(0f, s.toFloat(), 42f, 0f, faint)
+            square(s.toFloat(), s.toFloat(), 42f, 0f, faint)
+            square(s * 0.5f, 0f, 24f, 45f, faint)
+            square(s * 0.5f, s.toFloat(), 24f, 45f, faint)
+            square(0f, s * 0.5f, 24f, 45f, faint)
+            square(s.toFloat(), s * 0.5f, 24f, 45f, faint)
+            return bm
+        }
+
+        private val glowHeadCache: Bitmap by lazy { buildGlowHead() }
+        private fun glowHead(): Bitmap = glowHeadCache
+
+        private fun buildGlowHead(): Bitmap {
+            val s = 104
+            val bm = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bm)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    s * 0.5f, s * 0.5f, s * 0.5f,
+                    intArrayOf(0xE6E3A455.toInt(), 0x55E3A455.toInt(), 0x00E3A455),
+                    floatArrayOf(0f, 0.35f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            c.drawCircle(s * 0.5f, s * 0.5f, s * 0.5f, paint)
+            return bm
+        }
+
+        private fun buildParticles(): List<Particle> {
+            val rng = java.util.Random(20261216L)
+            return List(38) {
+                Particle(
+                    rx = rng.nextFloat(),
+                    ry = rng.nextFloat(),
+                    radius = 2.2f + rng.nextFloat() * 5f,
+                    speed = 0.012f + rng.nextFloat() * 0.024f,
+                    sway = 14f + rng.nextFloat() * 32f,
+                    swayFreq = 0.22f + rng.nextFloat() * 0.5f,
+                    phase = rng.nextFloat() * 6.283f,
+                    twinkle = 0.6f + rng.nextFloat() * 1.5f,
+                    amber = rng.nextFloat() < 0.62f
+                )
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Render teks ayat (bitmap cache per ayat)
+        // ------------------------------------------------------------------
 
         private fun ensureArt(span: VerseSpan): VerseArt {
             art?.takeIf { it.ayah == span.ayah }?.let { return it }
@@ -1188,52 +1913,124 @@ object LyricVideoRenderer {
             return newArt
         }
 
+        /**
+         * Render teks Arab ke bitmap. Ukuran huruf dipilih agar SEMUA baris muat
+         * di dalam lebar konten (mencegah teks terpotong di tepi) dan tinggi
+         * bitmap tidak melebihi zona konten.
+         */
         private fun renderArabic(text: String): Bitmap {
-            val maxHeight = (HEIGHT * 0.34f).toInt()
+            val maxHeight = (HEIGHT * 0.30f).toInt()
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                 color = COLOR_IVORY
                 typeface = amiri
-                textAlign = Paint.Align.CENTER
             }
-            var chosen: StaticLayout? = null
-            for (size in intArrayOf(124, 112, 100, 90, 80, 70, 60, 52, 44)) {
+            var layout: StaticLayout? = null
+            var widest = 0
+            for (size in intArrayOf(118, 108, 98, 88, 78, 68, 60, 52, 44, 38, 34)) {
                 paint.textSize = size.toFloat()
                 val candidate = StaticLayout.Builder
                     .obtain(text, 0, text.length, paint, contentWidth)
                     .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                    .setLineSpacing(0f, 1.32f)
+                    .setLineSpacing(0f, 1.30f)
                     .setIncludePad(false)
                     .build()
-                if (candidate.height <= maxHeight || size == 34) {
-                    chosen = candidate
+                var w = 0f
+                for (i in 0 until candidate.lineCount) {
+                    w = maxOf(w, candidate.getLineMax(i))
+                }
+                if ((w <= contentWidth && candidate.height <= maxHeight) || size == 34) {
+                    layout = candidate
+                    widest = kotlin.math.ceil(w.toDouble()).toInt().coerceAtLeast(1)
                     break
                 }
             }
-            val layout = chosen!!
-            val bm = Bitmap.createBitmap(contentWidth, layout.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            val l = layout!!
+            val padX = 56
+            val padY = 44
+            val bm = Bitmap.createBitmap(
+                (widest + padX * 2).coerceAtMost(WIDTH),
+                (l.height + padY * 2).coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888
+            )
             val c = Canvas(bm)
-            c.translate(0f, 0f)
-            layout.draw(c)
+            c.translate(padX.toFloat(), padY.toFloat())
+            l.draw(c)
             return bm
         }
 
         private fun renderTranslation(text: String): Bitmap {
+            val maxHeight = (HEIGHT * 0.24f).toInt()
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = COLOR_IVORY
+                alpha = 214
                 typeface = sans
-                textAlign = Paint.Align.CENTER
-                textSize = 46f
             }
-            val layout = StaticLayout.Builder
-                .obtain(text, 0, text.length, paint, contentWidth)
-                .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setLineSpacing(0f, 1.34f)
-                .setIncludePad(false)
-                .build()
-            val height = layout.height.coerceAtLeast(1)
-            val bm = Bitmap.createBitmap(contentWidth, height, Bitmap.Config.ARGB_8888)
-            layout.draw(Canvas(bm))
+            var layout: StaticLayout? = null
+            var widest = 0
+            for (size in intArrayOf(46, 42, 38, 34)) {
+                paint.textSize = size.toFloat()
+                val candidate = StaticLayout.Builder
+                    .obtain(text, 0, text.length, paint, contentWidth)
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                    .setLineSpacing(0f, 1.36f)
+                    .setIncludePad(false)
+                    .build()
+                var w = 0f
+                for (i in 0 until candidate.lineCount) {
+                    w = maxOf(w, candidate.getLineMax(i))
+                }
+                if ((w <= contentWidth && candidate.height <= maxHeight) || size == 34) {
+                    layout = candidate
+                    widest = kotlin.math.ceil(w.toDouble()).toInt().coerceAtLeast(1)
+                    break
+                }
+            }
+            val l = layout!!
+            val padX = 32
+            val padY = 20
+            val bm = Bitmap.createBitmap(
+                (widest + padX * 2).coerceAtMost(WIDTH),
+                (l.height + padY * 2).coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888
+            )
+            val c = Canvas(bm)
+            c.translate(padX.toFloat(), padY.toFloat())
+            l.draw(c)
             return bm
+        }
+
+        // ------------------------------------------------------------------
+        // Util
+        // ------------------------------------------------------------------
+
+        /** Modulo selalu positif — dipakai untuk loop/partikel. */
+        private fun mod(value: Float, m: Float): Float {
+            val r = value % m
+            return if (r < 0f) r + m else r
+        }
+
+        private fun easeOutCubic(x: Float): Float {
+            val t = x.coerceIn(0f, 1f)
+            val inv = 1f - t
+            return 1f - inv * inv * inv
+        }
+
+        private fun easeInCubic(x: Float): Float {
+            val t = x.coerceIn(0f, 1f)
+            return t * t * t
+        }
+
+        private fun easeInOutSine(x: Float): Float {
+            val t = x.coerceIn(0f, 1f)
+            return 0.5f - 0.5f * kotlin.math.cos(Math.PI * t).toFloat()
+        }
+
+        private fun easeOutBack(x: Float): Float {
+            val t = x.coerceIn(0f, 1f)
+            val c1 = 1.70158f
+            val c3 = c1 + 1f
+            val inv = t - 1f
+            return 1f + c3 * inv * inv * inv + c1 * inv * inv
         }
     }
 }

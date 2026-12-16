@@ -112,7 +112,11 @@ import com.huvana.app.ui.parseTajweed
 import com.huvana.app.ui.TajweedRules
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -122,6 +126,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.text.Layout
 import android.text.StaticLayout
+import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.FileProvider
@@ -166,6 +171,7 @@ fun ReaderScreen(
     var shareImageAyah by remember { mutableStateOf<Ayah?>(null) }
     var shareSheetAyah by remember { mutableStateOf<Ayah?>(null) }
     var cardSaveToGallery by remember { mutableStateOf(false) }
+    var surahShareSheet by remember { mutableStateOf(false) }
     var tajweedMap by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var tajweedRuleId by remember { mutableStateOf<String?>(null) }
     var wordsMap by remember { mutableStateOf<Map<String, List<WordItem>>>(emptyMap()) }
@@ -276,6 +282,7 @@ fun ReaderScreen(
                 onOpenAudio = {
                     detail?.meta?.let { audioSheetTarget = Triple(it.number, it.latinName, it.ayahCount) }
                 },
+                onOpenShare = { surahShareSheet = true },
                 onOpenSettings = onOpenSettings
             )
         },
@@ -542,6 +549,14 @@ fun ReaderScreen(
                 cardSaveToGallery = true
                 shareImageAyah = currentShareSheet
                 shareSheetAyah = null
+            },
+            onShareSurahText = {
+                shareSheetAyah = null
+                shareFullSurahText(context, currentDetail)
+            },
+            onShareSurahPhoto = {
+                shareSheetAyah = null
+                surahShareSheet = true
             }
         )
     }
@@ -566,6 +581,26 @@ fun ReaderScreen(
             }
         )
     }
+    if (surahShareSheet && currentDetail != null) {
+        SurahShareSheet(
+            detail = currentDetail,
+            onDismiss = { surahShareSheet = false },
+            onShareText = {
+                surahShareSheet = false
+                shareFullSurahText(context, currentDetail)
+            },
+            onSharePhoto = {
+                surahShareSheet = false
+                scope.launch {
+                    snackbarHostState.showSnackbar("Menyiapkan foto surah lengkap…")
+                    val files = withContext(Dispatchers.IO) {
+                        renderFullSurahImages(context, currentDetail)
+                    }
+                    shareFullSurahImages(context, currentDetail, files)
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -577,6 +612,7 @@ private fun ReaderTopBar(
     audioPlaying: Boolean,
     onBack: () -> Unit,
     onOpenAudio: () -> Unit,
+    onOpenShare: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -637,6 +673,14 @@ private fun ReaderTopBar(
                             )
                         }
                     }
+                }
+                IconButton(onClick = onOpenShare) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = "Bagikan surah",
+                        tint = colors.onBackground,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
                 IconButton(onClick = onOpenSettings) {
                     Icon(
@@ -1283,7 +1327,9 @@ private fun AyahShareSheet(
     onDismiss: () -> Unit,
     onShareText: () -> Unit,
     onSharePhoto: () -> Unit,
-    onSavePhoto: () -> Unit
+    onSavePhoto: () -> Unit,
+    onShareSurahText: () -> Unit,
+    onShareSurahPhoto: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1368,6 +1414,88 @@ private fun AyahShareSheet(
                 }
                 Spacer(Modifier.height(8.dp))
             }
+
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = colors.outlineVariant)
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "SELURUH SURAH",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            SurahShareRow(
+                iconRes = R.drawable.ic_share,
+                title = "Bagikan Teks Surah Lengkap",
+                description = "Seluruh ${detail.meta.ayahCount} ayat Arab + terjemahan, tanpa terpotong",
+                onClick = onShareSurahText
+            )
+            Spacer(Modifier.height(8.dp))
+            SurahShareRow(
+                iconRes = R.drawable.ic_layers,
+                title = "Bagikan Foto Surah Lengkap",
+                description = "Kartu surah berbrand — surah panjang otomatis jadi beberapa halaman",
+                onClick = onShareSurahPhoto
+            )
+        }
+    }
+}
+
+@Composable
+private fun SurahShareRow(
+    iconRes: Int,
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant)
+    ) {
+        Row(
+            Modifier.padding(13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(11.dp),
+                color = colors.surfaceVariant,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    description,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_forward),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }
@@ -1575,6 +1703,394 @@ private fun saveAyahCardToGallery(
     } catch (_: Throwable) {
         "Gagal menyimpan kartu ayat."
     }
+}
+
+// ---------------------------------------------------------------------------
+// Bagikan surah lengkap (teks & foto multi-halaman)
+// ---------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SurahShareSheet(
+    detail: SurahDetail,
+    onDismiss: () -> Unit,
+    onShareText: () -> Unit,
+    onSharePhoto: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Text(
+                "Bagikan Surah",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "QS. ${detail.meta.latinName} · ${detail.meta.ayahCount} ayat",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
+            SurahShareRow(
+                iconRes = R.drawable.ic_share,
+                title = "Bagikan Teks Lengkap",
+                description = "Semua ayat Arab + terjemahan dalam satu pesan, tanpa terpotong",
+                onClick = onShareText
+            )
+            Spacer(Modifier.height(8.dp))
+            SurahShareRow(
+                iconRes = R.drawable.ic_layers,
+                title = "Bagikan sebagai Foto",
+                description = "Kartu berbrand Huvana; surah panjang otomatis dipecah beberapa halaman",
+                onClick = onSharePhoto
+            )
+        }
+    }
+}
+
+private fun buildFullSurahText(detail: SurahDetail): String {
+    val sb = StringBuilder()
+    sb.append("QS. ${detail.meta.latinName} (${detail.meta.nameArabic})")
+    sb.append("\n\"${detail.meta.translation}\" · ${detail.meta.place} · ${detail.meta.ayahCount} ayat")
+    detail.ayahs.forEach { ayah ->
+        sb.append("\n\n")
+        sb.append("${ayah.numberInSurah}. ${ayah.arabic}")
+        sb.append("\n\"${ayah.translation}\"")
+    }
+    sb.append("\n\n— Dibagikan dari Huvana · Al-Qur'an Digital —")
+    sb.append("\nhttps://barz.web.id/huvana")
+    return sb.toString()
+}
+
+private fun shareFullSurahText(context: Context, detail: SurahDetail) {
+    val text = buildFullSurahText(detail)
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(
+            Intent.EXTRA_SUBJECT,
+            "QS. ${detail.meta.latinName} — ${detail.meta.ayahCount} ayat"
+        )
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(
+        Intent.createChooser(intent, "Bagikan surah ${detail.meta.latinName}")
+    )
+}
+
+private fun shareFullSurahImages(context: Context, detail: SurahDetail, files: List<File>) {
+    if (files.isEmpty()) {
+        shareFullSurahText(context, detail)
+        return
+    }
+    try {
+        val uris = ArrayList<Uri>(files.size)
+        files.forEach { f ->
+            uris += FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
+        }
+        val caption = "QS. ${detail.meta.latinName} (${detail.meta.nameArabic}) — " +
+            "${detail.meta.ayahCount} ayat" +
+            (if (files.size > 1) " · ${files.size} halaman" else "") +
+            "\n\nDibagikan dari Huvana · Al-Qur'an Digital\nhttps://barz.web.id/huvana"
+        if (uris.size == 1) {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uris[0])
+                putExtra(Intent.EXTRA_TEXT, caption)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, "Bagikan surah"))
+        } else {
+            val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "image/png"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                putExtra(Intent.EXTRA_TEXT, caption)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, "Bagikan surah"))
+        }
+    } catch (_: Throwable) {
+        shareFullSurahText(context, detail)
+    }
+}
+
+private class SurahPageBlock(
+    val ayah: Ayah,
+    val arabic: StaticLayout,
+    val translation: StaticLayout,
+    val height: Int
+)
+
+/** Warna kartu surah — mengikuti palet brand Huvana. */
+private const val SURAH_CARD_BG_TOP = 0xFF0E0C09.toInt()
+private const val SURAH_CARD_BG_BOTTOM = 0xFF1A160F.toInt()
+private const val SURAH_CARD_AMBER = 0xFFE3A455.toInt()
+private const val SURAH_CARD_IVORY = 0xFFF2E9DC.toInt()
+private const val SURAH_PAGE_W = 1080
+private const val SURAH_PAGE_H = 2560
+
+/**
+ * Render seluruh surah menjadi kartu foto berbrand. Surah pendek jadi satu
+ * halaman yang tingginya menyesuaikan jumlah ayat; surah panjang dipecah
+ * menjadi beberapa halaman 1080x2560 agar tidak ada ayat yang terpotong.
+ */
+private fun renderFullSurahImages(context: Context, detail: SurahDetail): List<File> {
+    val amiri = ResourcesCompat.getFont(context, R.font.amiri) ?: Typeface.DEFAULT
+    val sans = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    val padX = 84f
+    val contentW = (SURAH_PAGE_W - 2 * padX).toInt()
+
+    // Skala font adaptif agar surah panjang tetap wajar jumlah halamannya.
+    val scale = when {
+        detail.meta.ayahCount <= 30 -> 1f
+        detail.meta.ayahCount <= 80 -> 0.85f
+        detail.meta.ayahCount <= 150 -> 0.72f
+        else -> 0.62f
+    }
+
+    val headerFirst = 470f
+    val headerOther = 168f
+    val footerH = 208f
+
+    // 1. Ukur tiap ayat.
+    val blocks = ArrayList<SurahPageBlock>(detail.ayahs.size)
+    detail.ayahs.forEach { ayah ->
+        val arPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            color = SURAH_CARD_IVORY
+            typeface = amiri
+            textSize = 46f * scale
+        }
+        val arLayout = StaticLayout.Builder
+            .obtain(ayah.arabic, 0, ayah.arabic.length, arPaint, contentW)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_RTL)
+            .setLineSpacing(0f, 1.34f)
+            .setIncludePad(false)
+            .build()
+        val trPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0xB4000000
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textSize = 33f * scale
+        }
+        val trLayout = StaticLayout.Builder
+            .obtain(ayah.translation, 0, ayah.translation.length, trPaint, contentW)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setLineSpacing(0f, 1.42f)
+            .setIncludePad(false)
+            .build()
+        val chipRow = (64f * scale).toInt()
+        val height = chipRow + 20 + arLayout.height + 18 + trLayout.height + 64
+        blocks += SurahPageBlock(ayah, arLayout, trLayout, height)
+    }
+
+    // 2. Pak ayat ke dalam halaman (greedy). Surah pendek: satu halaman dengan
+    // tinggi menyesuaikan isi — tidak ada ruang kosong berlebihan.
+    val singleH = blocks.sumOf { it.height } +
+        (26 * (blocks.size - 1).coerceAtLeast(0)) +
+        headerFirst.toInt() + footerH.toInt()
+    val useSinglePage = singleH <= SURAH_PAGE_H
+    val pageH = if (useSinglePage) singleH.coerceIn(1350, SURAH_PAGE_H) else SURAH_PAGE_H
+
+    val pages = ArrayList<List<SurahPageBlock>>()
+    var current = ArrayList<SurahPageBlock>()
+    var used = 0
+    val dividerAllowance = 26
+    blocks.forEach { block ->
+        val inner = if (pages.isEmpty()) {
+            pageH - headerFirst.toInt() - footerH.toInt()
+        } else {
+            pageH - headerOther.toInt() - footerH.toInt()
+        }
+        val need = block.height + if (current.isEmpty()) 0 else dividerAllowance
+        if (current.isNotEmpty() && used + need > inner) {
+            pages += current
+            current = ArrayList()
+            used = 0
+        }
+        current += block
+        used += need
+    }
+    if (current.isNotEmpty()) pages += current
+
+    // 3. Render tiap halaman.
+    val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+    val files = ArrayList<File>(pages.size)
+    pages.forEachIndexed { pageIndex, pageBlocks ->
+        val isFirst = pageIndex == 0
+        val headerH = if (isFirst) headerFirst else headerOther
+        val bitmap = Bitmap.createBitmap(SURAH_PAGE_W, pageH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        // Latar gradien + garis aksen atas.
+        val bgPaint = Paint().apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, pageH.toFloat(),
+                SURAH_CARD_BG_TOP, SURAH_CARD_BG_BOTTOM,
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(0f, 0f, SURAH_PAGE_W.toFloat(), pageH.toFloat(), bgPaint)
+        val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SURAH_CARD_AMBER }
+        canvas.drawRect(0f, 0f, SURAH_PAGE_W.toFloat(), 10f, accent)
+
+        val inkCenter = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = SURAH_CARD_IVORY
+            textAlign = Paint.Align.CENTER
+        }
+        val amberCenter = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = SURAH_CARD_AMBER
+            textAlign = Paint.Align.CENTER
+        }
+        val mutedCenter = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0x8C000000
+            textAlign = Paint.Align.CENTER
+        }
+
+        if (isFirst) {
+            // Header halaman pertama.
+            val label = inkCenter.apply {
+                textSize = 26f
+                typeface = sans
+                letterSpacing = 0.32f
+                color = (SURAH_CARD_AMBER and 0x00FFFFFF) or 0xD9000000
+            }
+            canvas.drawText("HUVANA · AL-QUR'AN DIGITAL", SURAH_PAGE_W / 2f, 118f, label)
+            val title = inkCenter.apply { textSize = 64f; typeface = sans }
+            canvas.drawText(detail.meta.latinName, SURAH_PAGE_W / 2f, 208f, title)
+            val arName = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = SURAH_CARD_AMBER
+                textSize = 92f
+                typeface = amiri
+                textAlign = Paint.Align.CENTER
+            }
+            canvas.drawText(detail.meta.nameArabic, SURAH_PAGE_W / 2f, 330f, arName)
+            val meta = mutedCenter.apply { textSize = 30f; typeface = sans }
+            canvas.drawText(
+                "\"${detail.meta.translation}\" · ${detail.meta.place} · ${detail.meta.ayahCount} ayat",
+                SURAH_PAGE_W / 2f, 392f, meta
+            )
+            drawSurahCardOrnament(canvas, SURAH_PAGE_W / 2f, 442f, accent)
+        } else {
+            // Header ringkas halaman lanjutan.
+            val title = inkCenter.apply { textSize = 40f; typeface = sans }
+            canvas.drawText(
+                "QS. ${detail.meta.latinName} · ${pageIndex + 1}/${pages.size}",
+                SURAH_PAGE_W / 2f, 104f, title
+            )
+            val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = (SURAH_CARD_AMBER and 0x00FFFFFF) or 0x55000000
+                strokeWidth = 2.5f
+            }
+            canvas.drawLine(padX, 128f, SURAH_PAGE_W - padX, 128f, line)
+        }
+
+        // Isi ayat.
+        val chipRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = SURAH_CARD_AMBER
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+        }
+        val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0x22000000
+            strokeWidth = 2f
+        }
+        val contentTop = headerH + 36f
+        var y = contentTop
+        pageBlocks.forEachIndexed { bi, block ->
+            if (bi > 0) {
+                canvas.drawLine(padX, y, SURAH_PAGE_W - padX, y, dividerPaint)
+                y += dividerAllowance
+            }
+            // Chip nomor ayat.
+            val chipR = 26f * scale
+            val chipCx = padX + chipR + 6f
+            val chipCy = y + chipR + 6f
+            canvas.drawCircle(chipCx, chipCy, chipR, chipRing)
+            val numPaint = amberCenter.apply { textSize = 28f * scale; typeface = sans }
+            canvas.drawText(
+                block.ayah.numberInSurah.toString(),
+                chipCx, chipCy + 10f * scale, numPaint
+            )
+            val afterChip = chipR * 2 + 20f
+            // Teks Arab (RTL: mulai dari kanan).
+            canvas.save()
+            canvas.translate(padX, y + afterChip)
+            block.arabic.draw(canvas)
+            canvas.restore()
+            y += afterChip + block.arabic.height + 18
+            // Terjemahan.
+            canvas.save()
+            canvas.translate(padX, y)
+            block.translation.draw(canvas)
+            canvas.restore()
+            y += block.translation.height + 46
+        }
+
+        // Footer.
+        val footerTop = pageH - footerH
+        drawSurahCardOrnament(canvas, SURAH_PAGE_W / 2f, footerTop + 26f, accent)
+        val share = mutedCenter.apply { textSize = 27f; typeface = sans }
+        canvas.drawText(
+            "Dibagikan dari Huvana · Al-Qur'an Digital",
+            SURAH_PAGE_W / 2f, footerTop + 86f, share
+        )
+        val link = amberCenter.apply { textSize = 27f; typeface = sans }
+        canvas.drawText("barz.web.id/huvana", SURAH_PAGE_W / 2f, footerTop + 126f, link)
+        val wm = mutedCenter.apply {
+            textSize = 30f
+            typeface = sans
+            letterSpacing = 0.3f
+            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0x22000000
+        }
+        canvas.drawText("BARZ-DEVELOPER", SURAH_PAGE_W / 2f, footerTop + 168f, wm)
+        val pageNum = mutedCenter.apply {
+            textSize = 24f
+            typeface = sans
+            color = (SURAH_CARD_IVORY and 0x00FFFFFF) or 0x60000000
+        }
+        canvas.drawText(
+            "Halaman ${pageIndex + 1} dari ${pages.size}",
+            SURAH_PAGE_W / 2f, footerTop + 196f, pageNum
+        )
+
+        val file = File(
+            dir,
+            "surah_${detail.meta.number}_page_${pageIndex + 1}.png"
+        )
+        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 92, it) }
+        bitmap.recycle()
+        files += file
+    }
+    return files
+}
+
+/** Ornamen garis + wajik di tengah untuk kartu surah. */
+private fun drawSurahCardOrnament(canvas: Canvas, cx: Float, cy: Float, accent: Paint) {
+    val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = (SURAH_CARD_AMBER and 0x00FFFFFF) or 0x73000000
+        strokeWidth = 2.5f
+    }
+    canvas.drawLine(cx - 210f, cy, cx - 34f, cy, faint)
+    canvas.drawLine(cx + 34f, cy, cx + 210f, cy, faint)
+    val path = android.graphics.Path()
+    path.moveTo(cx, cy - 14f)
+    path.lineTo(cx + 14f, cy)
+    path.lineTo(cx, cy + 14f)
+    path.lineTo(cx - 14f, cy)
+    path.close()
+    canvas.drawPath(path, accent)
 }
 
 private fun renderAyahCard(
