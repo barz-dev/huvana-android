@@ -81,9 +81,16 @@ jobs:
           printf '%s\n' \
             "**Unduh:** [Huvana-v${VERSION}-android.apk](../../releases/download/${TAG}/Huvana-v${VERSION}-android.apk)" \
             "" \
+            "**Perbaikan besar — Video Lirik tidak lagi tampil hitam:**" \
+            "- Mesin render diganti ke jalur OpenGL/Surface: isi & warna frame kini selalu tampil di semua perangkat" \
+            "- Teks ayat Arab dan terjemahan di dalam video dibuat lebih besar (hingga 124px)" \
+            "" \
+            "**Fitur baru — Bagikan Ayat:**" \
+            "- Satu tombol bagikan per ayat dengan 3 mode: Bagikan Teks, Bagikan sebagai Foto (4 template kartu), dan Simpan Foto ke Galeri" \
+            "- Ukuran foto kartu menyesuaikan panjang ayat" \
+            "" \
             "- Pembaruan dapat dipasang langsung dari aplikasi (Pengaturan → Periksa pembaruan)" \
-            "- APK ditandatangani kunci rilis stabil Huvana — pembaruan berikutnya tidak lagi bentrok" \
-            "- Kalau memasang dari versi sebelum v0.4.1 gagal, hapus dulu aplikasi lama sekali, lalu pasang versi ini" \
+            "- APK ditandatangani kunci rilis stabil Huvana — pembaruan tidak bentrok" \
             > "$NOTES_FILE"
           if gh release view "$TAG" --repo barz-dev/Huvana > /dev/null 2>&1; then
             gh release upload "$TAG" dist/* --repo barz-dev/Huvana --clobber

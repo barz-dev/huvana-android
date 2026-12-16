@@ -114,7 +114,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -159,6 +164,8 @@ fun ReaderScreen(
     var tafsirAyah by remember { mutableStateOf<Int?>(null) }
     var noteAyah by remember { mutableStateOf<Int?>(null) }
     var shareImageAyah by remember { mutableStateOf<Ayah?>(null) }
+    var shareSheetAyah by remember { mutableStateOf<Ayah?>(null) }
+    var cardSaveToGallery by remember { mutableStateOf(false) }
     var tajweedMap by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var tajweedRuleId by remember { mutableStateOf<String?>(null) }
     var wordsMap by remember { mutableStateOf<Map<String, List<WordItem>>>(emptyMap()) }
@@ -384,8 +391,7 @@ fun ReaderScreen(
                         copyAyah(context, data, ayah)
                         scope.launch { snackbarHostState.showSnackbar("Ayat disalin ke clipboard") }
                     },
-                    onShare = { ayah -> shareAyah(context, data, ayah) },
-                    onShareImage = { ayah -> shareImageAyah = ayah },
+                    onShare = { ayah -> shareSheetAyah = ayah },
                     onTafsir = { ayah -> tafsirAyah = ayah.numberInSurah },
                     onNote = { ayah -> noteAyah = ayah.numberInSurah },
                     onPlayFrom = { ayah ->
@@ -517,14 +523,45 @@ fun ReaderScreen(
         AlertDialog(onDismissRequest = { tajweedRuleId = null }, title = { Text(info.name) },
             text = { Text(info.explanation) }, confirmButton = { TextButton(onClick = { tajweedRuleId = null }) { Text("Mengerti") } })
     }
+    val currentShareSheet = shareSheetAyah
+    if (currentShareSheet != null && currentDetail != null) {
+        AyahShareSheet(
+            detail = currentDetail,
+            ayah = currentShareSheet,
+            onDismiss = { shareSheetAyah = null },
+            onShareText = {
+                shareAyah(context, currentDetail, currentShareSheet)
+                shareSheetAyah = null
+            },
+            onSharePhoto = {
+                cardSaveToGallery = false
+                shareImageAyah = currentShareSheet
+                shareSheetAyah = null
+            },
+            onSavePhoto = {
+                cardSaveToGallery = true
+                shareImageAyah = currentShareSheet
+                shareSheetAyah = null
+            }
+        )
+    }
     val currentShareAyah = shareImageAyah
     if (currentShareAyah != null && currentDetail != null) {
         AyahCardTemplateSheet(
             detail = currentDetail,
             ayah = currentShareAyah,
+            saveToGallery = cardSaveToGallery,
             onDismiss = { shareImageAyah = null },
             onSelect = { template ->
-                shareAyahImage(context, currentDetail, currentShareAyah, template)
+                if (cardSaveToGallery) {
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            saveAyahCardToGallery(context, currentDetail, currentShareAyah, template)
+                        )
+                    }
+                } else {
+                    shareAyahImage(context, currentDetail, currentShareAyah, template)
+                }
                 shareImageAyah = null
             }
         )
@@ -663,7 +700,6 @@ private fun ReaderContent(
     onOpenAudio: () -> Unit,
     onCopy: (Ayah) -> Unit,
     onShare: (Ayah) -> Unit,
-    onShareImage: (Ayah) -> Unit,
     onTafsir: (Ayah) -> Unit,
     onNote: (Ayah) -> Unit,
     onPlayFrom: (Ayah) -> Unit,
@@ -708,7 +744,6 @@ private fun ReaderContent(
                     onTajweedRule = onTajweedRule,
                     onCopy = { onCopy(displayedAyah) },
                     onShare = { onShare(displayedAyah) },
-                    onShareImage = { onShareImage(displayedAyah) },
                     onTafsir = { onTafsir(ayah) },
                     onNote = { onNote(ayah) },
                     onPlayFrom = { onPlayFrom(ayah) },
@@ -1089,7 +1124,6 @@ private fun AyahBlock(
     onTajweedRule: (String) -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
-    onShareImage: () -> Unit,
     onTafsir: () -> Unit,
     onNote: () -> Unit,
     onPlayFrom: () -> Unit,
@@ -1124,10 +1158,7 @@ private fun AyahBlock(
                 Icon(painter = painterResource(if (isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark), contentDescription = "Bookmark", tint = if (isBookmarked) colors.onBackground else colors.onSurfaceVariant, modifier = Modifier.size(15.dp))
             }
             IconButton(onClick = onShare, modifier = Modifier.size(32.dp)) {
-                Icon(painter = painterResource(R.drawable.ic_share), contentDescription = "Bagikan", tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
-            }
-            IconButton(onClick = onShareImage, modifier = Modifier.size(32.dp)) {
-                Icon(painter = painterResource(R.drawable.ic_layers), contentDescription = "Kartu ayat", tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                Icon(painter = painterResource(R.drawable.ic_share), contentDescription = "Bagikan ayat", tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
             }
             IconButton(onClick = onCopy, modifier = Modifier.size(32.dp)) {
                 Icon(painter = painterResource(R.drawable.ic_copy), contentDescription = "Salin", tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
@@ -1234,6 +1265,113 @@ private fun shareAyah(context: Context, detail: SurahDetail, ayah: Ayah) {
     context.startActivity(Intent.createChooser(intent, "Bagikan ayat"))
 }
 
+private enum class AyahShareMode(
+    val label: String,
+    val description: String,
+    val iconRes: Int
+) {
+    TEXT("Bagikan Teks", "Kirim teks Arab + terjemahan ke chat, status, atau catatan", R.drawable.ic_share),
+    PHOTO("Bagikan sebagai Foto", "Kartu ayat siap unggah — pilih template di langkah berikutnya", R.drawable.ic_layers),
+    SAVE("Simpan Foto ke Galeri", "Simpan kartu ayat sebagai foto di Galeri, tanpa mengirim", R.drawable.ic_check)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AyahShareSheet(
+    detail: SurahDetail,
+    ayah: Ayah,
+    onDismiss: () -> Unit,
+    onShareText: () -> Unit,
+    onSharePhoto: () -> Unit,
+    onSavePhoto: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Text(
+                "Bagikan Ayat",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "QS. ${detail.meta.latinName} : ${ayah.numberInSurah}",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
+            AyahShareMode.entries.forEach { mode ->
+                Surface(
+                    onClick = {
+                        when (mode) {
+                            AyahShareMode.TEXT -> onShareText()
+                            AyahShareMode.PHOTO -> onSharePhoto()
+                            AyahShareMode.SAVE -> onSavePhoto()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.outlineVariant)
+                ) {
+                    Row(
+                        Modifier.padding(13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(11.dp),
+                            color = colors.surfaceVariant,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(mode.iconRes),
+                                    contentDescription = null,
+                                    tint = colors.onSurface,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                mode.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                mode.description,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_forward),
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
 private enum class AyahCardTemplate(
     val label: String,
     val description: String,
@@ -1250,6 +1388,7 @@ private enum class AyahCardTemplate(
 private fun AyahCardTemplateSheet(
     detail: SurahDetail,
     ayah: Ayah,
+    saveToGallery: Boolean,
     onDismiss: () -> Unit,
     onSelect: (AyahCardTemplate) -> Unit
 ) {
@@ -1273,7 +1412,8 @@ private fun AyahCardTemplateSheet(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                "Pilih template monokrom untuk dibagikan.",
+                if (saveToGallery) "Pilih template kartu, lalu kartu disimpan sebagai foto di Galeri."
+                else "Pilih template monokrom untuk dibagikan sebagai foto.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant
             )
@@ -1387,6 +1527,53 @@ private fun shareAyahImage(
         context.startActivity(Intent.createChooser(intent, "Bagikan kartu ayat"))
     } catch (_: Throwable) {
         shareAyah(context, detail, ayah)
+    }
+}
+
+private fun saveAyahCardToGallery(
+    context: Context,
+    detail: SurahDetail,
+    ayah: Ayah,
+    template: AyahCardTemplate
+): String {
+    return try {
+        val bmp = renderAyahCard(context, detail, ayah, template)
+        val name = "Huvana-Ayat_${detail.meta.number}-${ayah.numberInSurah}_${template.name.lowercase()}.png"
+        if (Build.VERSION.SDK_INT >= 29) {
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Huvana")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(
+                MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                values
+            )
+            if (uri == null) {
+                bmp.recycle()
+                return "Gagal menyimpan kartu ayat."
+            }
+            resolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            bmp.recycle()
+            "Kartu ayat tersimpan di Galeri · Pictures/Huvana"
+        } else {
+            val dir = File(
+                context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.cacheDir,
+                "Huvana"
+            ).apply { mkdirs() }
+            val file = File(dir, name)
+            FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bmp.recycle()
+            MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("image/png"), null)
+            "Kartu ayat tersimpan: Pictures/Huvana/$name"
+        }
+    } catch (_: Throwable) {
+        "Gagal menyimpan kartu ayat."
     }
 }
 

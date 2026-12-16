@@ -16,6 +16,15 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
+import android.opengl.EGL14
+import android.opengl.EGLConfig
+import android.opengl.EGLContext
+import android.opengl.EGLDisplay
+import android.opengl.EGLExt
+import android.opengl.EGLSurface
+import android.opengl.GLES20
+import android.opengl.GLUtils
+import android.view.Surface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -265,10 +274,8 @@ object LyricVideoRenderer {
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 3)
-            setInteger(
-                MediaFormat.KEY_COLOR_FORMAT,
-                MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
-            )
+            // Catatan: tanpa KEY_COLOR_FORMAT. Dengan input Surface, warna ditangani
+            // sistem otomatis (jalur paling andal di semua perangkat).
         }
         val codecName = MediaCodecList(MediaCodecList.REGULAR_CODECS).findEncoderForFormat(videoFormat)
         val videoEncoder = try {
@@ -288,26 +295,50 @@ object LyricVideoRenderer {
         var muxerStarted = false
         var videoTrack = -1
         var audioTrack = -1
-        val pixelBuffer = IntArray(WIDTH * HEIGHT)
         var bitmap: Bitmap? = null
         var frameDrawer: FrameDrawer? = null
         var audioFeeder: AudioFeeder? = null
+        var glCanvas: GlFrameCanvas? = null
+        var inputSurface: Surface? = null
         val info = MediaCodec.BufferInfo()
 
         try {
+            // Jalur input Surface (standar industri untuk MediaCodec encoder):
+            // setiap frame digambar via OpenGL ke surface encoder sehingga isi dan
+            // warna frame selalu tepat. Jalur lama (buffer byte + konversi YUV)
+            // mengirim frame tanpa data (size 0) di sebagian perangkat sehingga
+            // video jadi tampil hitam padahal audio normal.
             videoEncoder.configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            inputSurface = videoEncoder.createInputSurface()
             videoEncoder.start()
 
             audioFeeder = AudioFeeder(files, spans, totalUs).also { it.start(audioEncoder) }
             val audioOutputFormat = audioFeeder.awaitFormatChanged()
 
-            // Tunggu format output video final dari encoder.
+            bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+            frameDrawer = FrameDrawer(context, spec, spans, totalUs)
+            glCanvas = GlFrameCanvas(inputSurface!!)
+
+            val frameDurationUs = 1_000_000L / fps
+            val frameCount = max(2L, totalUs / frameDurationUs)
+            val leadUs = 2_500_000L
+
+            // Frame pertama digambar lebih dulu: encoder baru melaporkan format
+            // output final setelah menerima input pertama — tanpa ini ada risiko
+            // kebuntuan menunggu format yang tidak pernah datang.
+            frameDrawer!!.draw(0L, bitmap!!, canvasOf(bitmap!!))
+            glCanvas!!.drawFrame(bitmap!!, 0L)
+
             var videoOutputFormat: MediaFormat? = null
+            var waitCycles = 0
             while (videoOutputFormat == null) {
                 val index = videoEncoder.dequeueOutputBuffer(info, 10_000)
                 when {
                     index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> videoOutputFormat = videoEncoder.outputFormat
                     index >= 0 -> videoEncoder.releaseOutputBuffer(index, false)
+                    else -> if (++waitCycles > 300) {
+                        throw LyricVideoRenderException("Encoder video tidak merespons.")
+                    }
                 }
             }
 
@@ -318,14 +349,7 @@ object LyricVideoRenderer {
             muxerStarted = true
             audioFeeder.attachMuxer(muxer, audioTrack)
 
-            bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
-            frameDrawer = FrameDrawer(context, spec, spans, totalUs)
-
-            val frameDurationUs = 1_000_000L / fps
-            val frameCount = max(2L, totalUs / frameDurationUs)
-            val leadUs = 2_500_000L
-
-            var frameIndex = 0L
+            var frameIndex = 1L
             while (frameIndex < frameCount) {
                 ensureNotCanceled(isCanceled)
                 val tUs = frameIndex * frameDurationUs
@@ -334,7 +358,7 @@ object LyricVideoRenderer {
                 audioFeeder.step(tUs + leadUs)
 
                 frameDrawer!!.draw(tUs, bitmap!!, canvasOf(bitmap!!))
-                submitFrame(videoEncoder, pixelBuffer, bitmap!!, tUs)
+                glCanvas!!.drawFrame(bitmap!!, tUs)
                 drainEncoder(videoEncoder, muxer, videoTrack, info, expectEos = false)
                 audioFeeder.drain(muxer, audioTrack, info)
 
@@ -348,55 +372,24 @@ object LyricVideoRenderer {
 
             onProgress(0.97f, "Menyelesaikan video…")
             audioFeeder.finishAndDrain(muxer, audioTrack, info)
-            signalEos(videoEncoder, totalUs)
+            // Dengan input Surface, EOS dilaporkan lewat stream, bukan antrean buffer.
+            videoEncoder.signalEndOfInputStream()
             var attempts = 0
             while (attempts++ < 400) {
                 if (drainEncoder(videoEncoder, muxer, videoTrack, info, expectEos = true)) break
             }
         } finally {
+            runCatching { glCanvas?.release() }
             runCatching { audioFeeder?.release() }
             runCatching { videoEncoder.stop(); videoEncoder.release() }
             runCatching { audioEncoder.stop(); audioEncoder.release() }
+            runCatching { inputSurface?.release() }
             runCatching { if (muxerStarted) muxer?.stop() }
             runCatching { muxer?.release() }
         }
     }
 
     private fun canvasOf(bitmap: Bitmap): Canvas = Canvas(bitmap)
-
-    /** Isi Image input encoder dari bitmap lalu masukkan antrean dengan pts frame. */
-    private fun submitFrame(encoder: MediaCodec, pixelBuffer: IntArray, bitmap: Bitmap, tUs: Long) {
-        var attempts = 0
-        while (true) {
-            val inputIndex = encoder.dequeueInputBuffer(20_000)
-            if (inputIndex < 0) {
-                if (++attempts > 600) {
-                    throw LyricVideoRenderException("Encoder video tidak merespons.")
-                }
-                continue
-            }
-            val image = encoder.getInputImage(inputIndex)
-                ?: throw LyricVideoRenderException("Encoder tidak mendukung input frame langsung.")
-            bitmap.getPixels(pixelBuffer, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
-            fillImage(image, pixelBuffer)
-            encoder.queueInputBuffer(inputIndex, 0, 0, tUs, 0)
-            return
-        }
-    }
-
-    private fun signalEos(encoder: MediaCodec, totalUs: Long) {
-        var attempts = 0
-        while (attempts++ < 100) {
-            val inputIndex = encoder.dequeueInputBuffer(50_000)
-            if (inputIndex >= 0) {
-                encoder.queueInputBuffer(
-                    inputIndex, 0, 0, totalUs,
-                    MediaCodec.BUFFER_FLAG_END_OF_STREAM
-                )
-                return
-            }
-        }
-    }
 
     /** @return true bila aliran video sudah selesai (EOS tercetak ke muxer). */
     private fun drainEncoder(
@@ -424,73 +417,174 @@ object LyricVideoRenderer {
         }
     }
 
+    // ---------------------------------------------------------------------
+    // Kanva OpenGL untuk input Surface encoder
+    // ---------------------------------------------------------------------
+
     /**
-     * Konversi bitmap ARGB ke YUV420 langsung ke Image input encoder.
-     * Mendukung planar maupun semi-planar lewat pixelStride.
+     * Menyalurkan frame ARGB dari bitmap ke input Surface encoder lewat OpenGL
+     * ES 2. Ini jalur paling andal di seluruh perangkat: warna ditangani GPU,
+     * tidak ada konversi YUV manual di CPU — penyebab video lirik tampil hitam
+     * di sebagian perangkat sebelumnya.
      */
-    private fun fillImage(image: android.media.Image, pixelBuffer: IntArray) {
-        val planes = image.planes
-        val yPlane = planes[0]
-        val uPlane = planes[1]
-        val vPlane = planes[2]
-        val yBuf = yPlane.buffer
-        val uBuf = uPlane.buffer
-        val vBuf = vPlane.buffer
-        yBuf.rewind(); uBuf.rewind(); vBuf.rewind()
+    private class GlFrameCanvas(surface: Surface) {
+        private val eglDisplay: EGLDisplay
+        private val eglContext: EGLContext
+        private val eglSurface: EGLSurface
+        private val program: Int
+        private val textureId: Int
+        private val positionHandle: Int
+        private val texCoordHandle: Int
+        private val positionBuffer: java.nio.FloatBuffer
+        private val texCoordBuffer: java.nio.FloatBuffer
 
-        val yRowStride = yPlane.rowStride
-        val yPixelStride = yPlane.pixelStride
-        val uRowStride = uPlane.rowStride
-        val uPixelStride = uPlane.pixelStride
-        val vRowStride = vPlane.rowStride
-        val vPixelStride = vPlane.pixelStride
-        val chromaWidth = (WIDTH + 1) / 2
-        val chromaHeight = (HEIGHT + 1) / 2
+        init {
+            eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+            check(eglDisplay != EGL14.EGL_NO_DISPLAY) { "EGL tidak tersedia di perangkat ini." }
+            val version = IntArray(2)
+            check(EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) { "EGL gagal diinisialisasi." }
+            val attribList = intArrayOf(
+                EGL14.EGL_RED_SIZE, 8,
+                EGL14.EGL_GREEN_SIZE, 8,
+                EGL14.EGL_BLUE_SIZE, 8,
+                EGL14.EGL_ALPHA_SIZE, 8,
+                EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT,
+                EGL_RECORDABLE_ANDROID, 1,
+                EGL14.EGL_NONE
+            )
+            val configs = arrayOfNulls<EGLConfig>(1)
+            val numConfigs = IntArray(1)
+            check(
+                EGL14.eglChooseConfig(eglDisplay, attribList, 0, configs, 0, configs.size, numConfigs, 0) &&
+                    numConfigs[0] > 0 && configs[0] != null
+            ) { "Tidak ada konfigurasi EGL yang cocok untuk encoder." }
+            val ctxAttribs = intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE)
+            eglContext = EGL14.eglCreateContext(eglDisplay, configs[0], EGL14.EGL_NO_CONTEXT, ctxAttribs, 0)
+            check(eglContext != EGL14.EGL_NO_CONTEXT) { "Konteks EGL gagal dibuat." }
+            eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, configs[0], surface, intArrayOf(EGL14.EGL_NONE), 0)
+            check(eglSurface != EGL14.EGL_NO_SURFACE) { "Permukaan EGL untuk encoder gagal dibuat." }
+            check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "EGL gagal aktif." }
 
-        var row = 0
-        while (row < HEIGHT) {
-            val rowOffset = row * WIDTH
-            val yRow = row * yRowStride
-            var col = 0
-            while (col < WIDTH) {
-                val pixel = pixelBuffer[rowOffset + col]
-                val r = (pixel shr 16) and 0xFF
-                val g = (pixel shr 8) and 0xFF
-                val b = pixel and 0xFF
-                val luma = ((r * 66 + g * 129 + b * 25 + 128) shr 8) + 16
-                yBuf.put(yRow + col * yPixelStride, luma.coerceIn(0, 255).toByte())
-                col++
-            }
-            row++
+            program = buildProgram()
+            positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
+            texCoordHandle = GLES20.glGetAttribLocation(program, "aTexCoord")
+            val samplerHandle = GLES20.glGetUniformLocation(program, "uTexture")
+
+            val textures = IntArray(1)
+            GLES20.glGenTextures(1, textures, 0)
+            textureId = textures[0]
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+
+            GLES20.glUseProgram(program)
+            GLES20.glUniform1i(samplerHandle, 0)
+            GLES20.glViewport(0, 0, WIDTH, HEIGHT)
+
+            // Quad layar penuh. Koordinat tekstur dibalik vertikal karena asal
+            // OpenGL ada di kiri bawah, sedangkan baris pertama bitmap = atas video.
+            positionBuffer = floatBufferOf(
+                -1f, -1f,
+                 1f, -1f,
+                -1f,  1f,
+                 1f,  1f
+            )
+            texCoordBuffer = floatBufferOf(
+                0f, 1f,
+                1f, 1f,
+                0f, 0f,
+                1f, 0f
+            )
         }
 
-        var cRow = 0
-        while (cRow < chromaHeight) {
-            val srcRow0 = (cRow * 2) * WIDTH
-            val srcRow1 = min(HEIGHT - 1, cRow * 2 + 1) * WIDTH
-            val uRow = cRow * uRowStride
-            val vRow = cRow * vRowStride
-            var cCol = 0
-            while (cCol < chromaWidth) {
-                val col0 = cCol * 2
-                val col1 = min(WIDTH - 1, col0 + 1)
-                val p00 = pixelBuffer[srcRow0 + col0]
-                val p01 = pixelBuffer[srcRow0 + col1]
-                val p10 = pixelBuffer[srcRow1 + col0]
-                val p11 = pixelBuffer[srcRow1 + col1]
-                val rr = (((p00 shr 16) and 0xFF) + ((p01 shr 16) and 0xFF) + ((p10 shr 16) and 0xFF) + ((p11 shr 16) and 0xFF)) / 4
-                val gg = (((p00 shr 8) and 0xFF) + ((p01 shr 8) and 0xFF) + ((p10 shr 8) and 0xFF) + ((p11 shr 8) and 0xFF)) / 4
-                val bb = ((p00 and 0xFF) + (p01 and 0xFF) + (p10 and 0xFF) + (p11 and 0xFF)) / 4
-                val u = ((-38 * rr - 74 * gg + 112 * bb + 128) shr 8) + 128
-                val v = ((112 * rr - 94 * gg - 18 * bb + 128) shr 8) + 128
-                uBuf.put(uRow + cCol * uPixelStride, u.coerceIn(0, 255).toByte())
-                vBuf.put(vRow + cCol * vPixelStride, v.coerceIn(0, 255).toByte())
-                cCol++
-            }
-            cRow++
+        /** Unggah bitmap jadi tekstur lalu tampilkan ke encoder dengan stempel waktu. */
+        fun drawFrame(bitmap: Bitmap, tUs: Long) {
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            GLES20.glUseProgram(program)
+            GLES20.glVertexAttribPointer(positionHandle, 2, GLES20.GL_FLOAT, false, 0, positionBuffer)
+            GLES20.glEnableVertexAttribArray(positionHandle)
+            GLES20.glVertexAttribPointer(texCoordHandle, 2, GLES20.GL_FLOAT, false, 0, texCoordBuffer)
+            GLES20.glEnableVertexAttribArray(texCoordHandle)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            // Stempel waktu frame = pts video — kunci sinkronisasi dengan audio.
+            EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, tUs)
+            EGL14.eglSwapBuffers(eglDisplay, eglSurface)
         }
 
-        yBuf.rewind(); uBuf.rewind(); vBuf.rewind()
+        fun release() {
+            runCatching {
+                GLES20.glDeleteProgram(program)
+                GLES20.glDeleteTextures(1, intArrayOf(textureId), 0)
+            }
+            runCatching {
+                EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+            }
+            runCatching { EGL14.eglDestroySurface(eglDisplay, eglSurface) }
+            runCatching { EGL14.eglDestroyContext(eglDisplay, eglContext) }
+        }
+
+        private fun buildProgram(): Int {
+            val vertexShader = compileShader(GLES20.GL_VERTEX_SHADER, VERTEX_SHADER)
+            val fragmentShader = compileShader(GLES20.GL_FRAGMENT_SHADER, FRAGMENT_SHADER)
+            val program = GLES20.glCreateProgram()
+            GLES20.glAttachShader(program, vertexShader)
+            GLES20.glAttachShader(program, fragmentShader)
+            GLES20.glLinkProgram(program)
+            val status = IntArray(1)
+            GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, status, 0)
+            if (status[0] == 0) {
+                val log = GLES20.glGetProgramInfoLog(program)
+                GLES20.glDeleteProgram(program)
+                throw LyricVideoRenderException("Program OpenGL gagal: $log")
+            }
+            return program
+        }
+
+        private fun compileShader(type: Int, source: String): Int {
+            val shader = GLES20.glCreateShader(type)
+            GLES20.glShaderSource(shader, source)
+            GLES20.glCompileShader(shader)
+            val status = IntArray(1)
+            GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, status, 0)
+            if (status[0] == 0) {
+                val log = GLES20.glGetShaderInfoLog(shader)
+                GLES20.glDeleteShader(shader)
+                throw LyricVideoRenderException("Shader OpenGL gagal: $log")
+            }
+            return shader
+        }
+
+        private fun floatBufferOf(vararg values: Float): java.nio.FloatBuffer =
+            java.nio.ByteBuffer.allocateDirect(values.size * 4)
+                .order(java.nio.ByteOrder.nativeOrder())
+                .asFloatBuffer()
+                .put(values)
+                .apply { position(0) }
+
+        companion object {
+            private const val EGL_RECORDABLE_ANDROID = 0x3142
+            private const val VERTEX_SHADER = """
+                attribute vec2 aPosition;
+                attribute vec2 aTexCoord;
+                varying vec2 vTexCoord;
+                void main() {
+                    gl_Position = vec4(aPosition, 0.0, 1.0);
+                    vTexCoord = aTexCoord;
+                }
+            """
+            private const val FRAGMENT_SHADER = """
+                precision mediump float;
+                varying vec2 vTexCoord;
+                uniform sampler2D uTexture;
+                void main() {
+                    gl_FragColor = texture2D(uTexture, vTexCoord);
+                }
+            """
+        }
     }
 
     private fun formatClock(ms: Long): String {
@@ -1095,14 +1189,14 @@ object LyricVideoRenderer {
         }
 
         private fun renderArabic(text: String): Bitmap {
-            val maxHeight = (HEIGHT * 0.30f).toInt()
+            val maxHeight = (HEIGHT * 0.34f).toInt()
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                 color = COLOR_IVORY
                 typeface = amiri
                 textAlign = Paint.Align.CENTER
             }
             var chosen: StaticLayout? = null
-            for (size in intArrayOf(88, 80, 72, 64, 56, 48, 40, 34)) {
+            for (size in intArrayOf(124, 112, 100, 90, 80, 70, 60, 52, 44)) {
                 paint.textSize = size.toFloat()
                 val candidate = StaticLayout.Builder
                     .obtain(text, 0, text.length, paint, contentWidth)
@@ -1128,7 +1222,7 @@ object LyricVideoRenderer {
                 color = COLOR_IVORY
                 typeface = sans
                 textAlign = Paint.Align.CENTER
-                textSize = 42f
+                textSize = 46f
             }
             val layout = StaticLayout.Builder
                 .obtain(text, 0, text.length, paint, contentWidth)
