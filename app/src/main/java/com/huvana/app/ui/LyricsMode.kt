@@ -35,7 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import android.widget.Toast
 import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.QuranRepository
 import com.huvana.app.data.RepeatMode
@@ -58,15 +61,20 @@ import kotlinx.coroutines.withContext
  * Mode Lirik: tampilan pemutar ala lirik musik. Ayat yang sedang diputar
  * tampil besar dan terang, ayat lain diredupkan, gulir otomatis mengikuti
  * audio. Ketuk ayat mana pun untuk lompat ke sana.
+ *
+ * Aksi cepat di header: salin ayat aktif ke papan klip, dan buat Video
+ * Lirik dari surah yang sedang diputar (langsung ke layar video lirik).
  */
 @Composable
 fun LyricsModeDialog(
     prefs: AppPreferences,
     player: SurahAudioPlayer,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onOpenLyricVideo: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
 
     val surahNumber = player.activeSurahNumber
@@ -145,6 +153,40 @@ fun LyricsModeDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.onSurfaceVariant
                         )
+                    }
+                    IconButton(
+                        onClick = {
+                            val d = detail
+                            val ayah = player.activeAyahNumber
+                            if (d != null && ayah in 1..d.ayahs.size) {
+                                val a = d.ayahs[ayah - 1]
+                                val text = buildString {
+                                    append(a.arabic)
+                                    append("\n\n")
+                                    append(a.translation)
+                                    append("\n\n")
+                                    append("${d.meta.latinName} : ${a.numberInSurah} — via Huvana")
+                                }
+                                clipboard.setText(AnnotatedString(text))
+                                Toast.makeText(context, "Ayat $ayah disalin", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        enabled = detail != null && player.activeAyahNumber > 0
+                    ) {
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(com.huvana.app.R.drawable.ic_copy),
+                            contentDescription = "Salin ayat aktif",
+                            tint = colors.onBackground
+                        )
+                    }
+                    if (onOpenLyricVideo != null) {
+                        IconButton(onClick = onOpenLyricVideo) {
+                            Icon(
+                                painter = androidx.compose.ui.res.painterResource(com.huvana.app.R.drawable.ic_video),
+                                contentDescription = "Buat video lirik",
+                                tint = colors.onBackground
+                            )
+                        }
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(

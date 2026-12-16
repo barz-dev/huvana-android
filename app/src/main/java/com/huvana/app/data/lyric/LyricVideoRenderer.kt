@@ -89,6 +89,9 @@ object LyricVideoRenderer {
     private const val SAMPLE_RATE = 44_100
     private const val CHANNELS = 2
 
+    /** Lebar jendela RMS: 2205 sampel @ 44,1 kHz = 50 ms (untuk visualizer). */
+    private const val RMS_WINDOW = 2205L
+
     /** Batas cache PCM di disk (~512 MB ≈ 48 menit audio); di atas itu dekode langsung. */
     private const val PCM_BUDGET_BYTES = 512L * 1024 * 1024
 
@@ -101,12 +104,6 @@ object LyricVideoRenderer {
     ) {
         val endUs: Long get() = startUs + audioUs
     }
-
-    private class VerseArt(
-        val ayah: Int,
-        val arabic: Bitmap,
-        val translation: Bitmap
-    )
 
     suspend fun render(
         context: Context,
@@ -522,7 +519,7 @@ object LyricVideoRenderer {
             val audioOutputFormat = audioFeeder.awaitFormatChanged()
 
             bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
-            frameDrawer = FrameDrawer(context, spec, spans, totalUs)
+            frameDrawer = FrameDrawer(context, spec, spans, totalUs) { t -> audioFeeder.levelAt(t) }
             glCanvas = GlFrameCanvas(inputSurface!!)
 
             val frameDurationUs = 1_000_000L / fps
@@ -768,7 +765,11 @@ object LyricVideoRenderer {
             GLES20.glEnableVertexAttribArray(texCoordHandle)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             // Stempel waktu frame = pts video — kunci sinkronisasi dengan audio.
-            EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, tUs)
+            // WAJIB nanodetik: eglPresentationTimeANDROID bersatuan ns. Bug lama
+            // mengirim microdetik sehingga seluruh ribuan frame termuat dalam
+            // ~60 ms — video tampak BEKU di frame terakhir padahal audio jalan
+            // normal penuh ("video diem cuma suara").
+            EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, tUs * 1000L)
             EGL14.eglSwapBuffers(eglDisplay, eglSurface)
         }
 
@@ -897,6 +898,10 @@ object LyricVideoRenderer {
         private var normalizer: PcmNormalizer? = null
         private var nullCycles = 0
 
+        // Intensitas audio (RMS per 50 ms) untuk visualizer sinkron audio.
+        private val rmsWindows = java.util.ArrayList<Float>()
+        private var rmsFilled = 0
+
         fun start(audioEncoder: MediaCodec) {
             val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, CHANNELS).apply {
                 setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
@@ -964,6 +969,7 @@ object LyricVideoRenderer {
             val size = min(available, capacity)
             inputBuffer.clear()
             inputBuffer.put(pendingPcm, pendingOffset, size)
+            absorbRms(pendingPcm, pendingOffset, size, samplesFed)
             pendingOffset += size
             val ptsUs = samplesFed * 1_000_000L / SAMPLE_RATE
             samplesFed += size / (2 * CHANNELS)
@@ -1269,6 +1275,55 @@ object LyricVideoRenderer {
             closePcm()
             closeDecoder()
         }
+
+        /**
+         * Rekam RMS audio per jendela 50 ms (2205 sampel) supaya visualizer
+         * bisa mengikuti intensitas bacaan NYATA — bukan animasi acak.
+         * Dipanggil pada PCM yang benar-benar dimasukkan ke encoder.
+         */
+        private fun absorbRms(pcm: ByteArray, offset: Int, size: Int, startSample: Long) {
+            val samples = size / (2 * CHANNELS)
+            if (samples <= 0) return
+            var w = (startSample / RMS_WINDOW).toInt()
+            var s = 0
+            while (s < samples) {
+                val windowEndSample = (w + 1).toLong() * RMS_WINDOW
+                val end = min(samples, (windowEndSample - startSample).toInt().coerceAtLeast(s + 1))
+                var acc = 0.0
+                var n = 0
+                var i = offset + s * 2 * CHANNELS
+                val stop = offset + end * 2 * CHANNELS
+                while (i + 3 < offset + size && i < stop) {
+                    val l = ((pcm[i].toInt() and 0xFF) or (pcm[i + 1].toInt() shl 8)).toShort().toInt()
+                    val r = ((pcm[i + 2].toInt() and 0xFF) or (pcm[i + 3].toInt() shl 8)).toShort().toInt()
+                    val v = ((l + r) / 2f) / 32768f
+                    acc += v * v
+                    n++
+                    i += 2 * CHANNELS
+                }
+                val rms = if (n > 0) kotlin.math.sqrt(acc / n).toFloat() else 0f
+                while (rmsWindows.size <= w) rmsWindows.add(0f)
+                rmsWindows[w] = rms
+                if (w + 1 > rmsFilled) rmsFilled = w + 1
+                s = end
+                w++
+            }
+        }
+
+        /**
+         * Intensitas audio (0..1) pada waktu tUs — dipakai FrameDrawer untuk
+         * visualizer. Data belum terpakan (belum diberi pakan) dianggap 0.
+         */
+        fun levelAt(tUs: Long): Float {
+            if (rmsFilled <= 0) return 0f
+            val samplePos = tUs * SAMPLE_RATE / 1_000_000L
+            val w = (samplePos / RMS_WINDOW).toInt()
+            if (w > rmsFilled) return 0f
+            val a = rmsWindows[w.coerceIn(0, rmsFilled - 1)]
+            val b = rmsWindows[(w + 1).coerceIn(0, rmsFilled - 1)]
+            val v = (a * 0.7f + b * 0.3f).coerceIn(0f, 1f)
+            return kotlin.math.sqrt(v.toDouble()).toFloat() // persepsi terang.
+        }
     }
 
 
@@ -1361,27 +1416,31 @@ object LyricVideoRenderer {
     // ---------------------------------------------------------------------
 
     /**
-     * Penggambar frame video lirik versi sinematik.
+     * Penggambar frame video lirik versi "rekaman layar Mode Lirik".
      *
-     * Struktur adegan: INTRO (judul surah berornamen) -> AYAT (satu per satu
-     * dengan animasi masuk, Ken Burns, dan keluar) -> OUTRO (segel brand).
+     * Tampilan video MENIRU 1:1 fitur lirik di aplikasi (permintaan pengguna):
+     * header judul surah + qari, daftar ayat yang bergulir otomatis ayat demi
+     * ayat mengikuti audio (ayat aktif besar & terang, lainnya redup, terjemahan
+     * + label ayat di bawah ayat aktif), lalu panel pemutar bawah: visualizer
+     * yang mengikuti intensitas audio nyata (RMS dari PCM), slider progres,
+     * waktu, dan tombol putar/jeda/prev/next.
      *
-     * Latar berlapis agar tidak ada frame yang polos: gradien yang bergerak
-     * halus, mock tampilan aplikasi Huvana ber-scroll parallax, pola geometri
-     * islami yang drift, sinar cahaya berputar pelan, partikel debu emas yang
-     * berkelip, glow yang "bernapas", dan vignette sinematik. Watermark
-     * "barz-developer" kecil transparan di sudut kiri atas (tidak menutupi lirik).
+     * Latar tetap hidup agar tidak ada frame yang polos: gradien bergerak,
+     * pola geometri islami drift, sinar pelan, partikel debu emas, glow yang
+     * "bernapas", dan vignette. Watermark "barz-developer" kecil transparan
+     * di sudut kiri atas (tidak menutupi lirik).
      */
     private class FrameDrawer(
         context: Context,
         private val spec: LyricVideoSpec,
         private val spans: List<VerseSpan>,
-        private val totalUs: Long
+        private val totalUs: Long,
+        private val levelProvider: (Long) -> Float
     ) {
         private val amiri: Typeface = ResourcesCompat.getFont(context, R.font.amiri) ?: Typeface.DEFAULT
         private val sans: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
-        private val contentWidth = WIDTH - 2 * 108
+        private val contentWidth = WIDTH - 168
 
         // Rect & path dideklarasikan lebih dulu: dipakai saat membangun lapisan
         // yang di-cache di bawah (urutan inisialisasi properti Kotlin).
@@ -1392,11 +1451,27 @@ object LyricVideoRenderer {
         // Lapisan yang dirender sekali lalu dipakai ulang tiap frame
         // ------------------------------------------------------------------
 
-        /** Mock tampilan aplikasi Huvana sebagai latar parallax. */
-        private val appMock: Bitmap = buildAppMock()
-
         /** Ubin pola bintang segi delapan, digambar seamless. */
         private val patternTile: Bitmap = buildPatternTile()
+
+        // ------------------------------------------------------------------
+        // Daftar lirik ala "Mode Lirik" aplikasi — video terlihat seperti
+        // rekaman layar: ayat aktif besar & terang, lainnya redup, gulir
+        // otomatis halus mengikuti waktu audio.
+        // ------------------------------------------------------------------
+
+        private val lyricTop = 330f
+        private val lyricBottom = HEIGHT - 700f
+
+        private val LIST_TOP_PADDING = 40
+        private val LIST_GAP = 76
+
+        private val lyricItems: List<LyricItem> = buildLyricItems()
+
+        /** Posisi gulir daftar (px) — di-ease halus menuju ayat aktif. */
+        private var scrollY = 0f
+        private var lastTUs = -1L
+        private var visLevel = 0f
 
         private val patternShader = BitmapShader(patternTile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
         private val patternMatrix = Matrix()
@@ -1421,16 +1496,6 @@ object LyricVideoRenderer {
             )
         }
 
-        /** Gelap lembut di belakang teks ayat supaya selalu terbaca. */
-        private val stagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                WIDTH * 0.5f, HEIGHT * 0.46f, WIDTH * 0.86f,
-                intArrayOf(0xB30E0C09.toInt(), 0x6E0E0C09.toInt(), 0x000E0C09),
-                floatArrayOf(0f, 0.58f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-
         /** Vignette sinematik di tepi frame. */
         private val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
@@ -1451,24 +1516,53 @@ object LyricVideoRenderer {
             )
         }
 
-        /** Kilau berjalan pada bar progres. */
-        private val shimmerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, 150f, 0f,
-                intArrayOf(0x00F2E9DC, 0x96F2E9DC.toInt(), 0x00F2E9DC),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        private val shimmerMatrix = Matrix()
-
-        private val scrimPaint = Paint().apply { color = 0x7D0E0C09.toInt() }
-
         // ------------------------------------------------------------------
         // Kuas teks & bentuk
         // ------------------------------------------------------------------
 
         private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+        /** Label "Ayat N" amber di bawah ayat aktif. */
+        private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            textSize = 38f
+            typeface = sans
+            letterSpacing = 0.04f
+        }
+
+        /** Header judul surah (latin) + nama Arab. */
+        private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            textSize = 54f
+            typeface = sans
+        }
+        private val titleSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            alpha = 150
+            textSize = 28f
+            typeface = sans
+            letterSpacing = 0.06f
+        }
+        private val titleArabicPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_AMBER
+            alpha = 235
+            textSize = 58f
+            typeface = amiri
+            textAlign = Paint.Align.RIGHT
+        }
+
+        /** Visualizer bar. */
+        private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
+
+        /** Lingkar tombol putar (amber) + ikon gelap di dalamnya. */
+        private val playCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
+        private val glyphDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TOP }
+
+        /** Ikon prev/next (gading, tanpa lingkar). */
+        private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            alpha = 235
+        }
 
         private val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_IVORY
@@ -1489,50 +1583,6 @@ object LyricVideoRenderer {
             letterSpacing = 0.10f
             textAlign = Paint.Align.LEFT
         }
-
-        private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = (COLOR_AMBER and 0x00FFFFFF) or 0x32000000
-        }
-        private val pillStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = (COLOR_AMBER and 0x00FFFFFF) or 0x46000000
-            style = Paint.Style.STROKE
-            strokeWidth = 2.5f
-        }
-        private val pillTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_AMBER
-            textSize = 36f
-            typeface = sans
-            textAlign = Paint.Align.CENTER
-        }
-        private val surahPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_IVORY
-            alpha = 178
-            textSize = 30f
-            typeface = sans
-            letterSpacing = 0.06f
-            textAlign = Paint.Align.CENTER
-        }
-        private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_IVORY
-            alpha = 215
-            textSize = 31f
-            typeface = sans
-            textAlign = Paint.Align.CENTER
-            letterSpacing = 0.05f
-        }
-        private val creditPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_IVORY
-            alpha = 152
-            textSize = 27f
-            typeface = sans
-            textAlign = Paint.Align.CENTER
-        }
-        private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_IVORY
-            alpha = 42
-        }
-        private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
-        private val glowHeadPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
         private val ornamentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_AMBER
@@ -1635,8 +1685,6 @@ object LyricVideoRenderer {
         private val particleAmberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
         private val particleIvoryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_IVORY }
 
-        private var art: VerseArt? = null
-
         // ------------------------------------------------------------------
         // Gambar satu frame
         // ------------------------------------------------------------------
@@ -1650,24 +1698,13 @@ object LyricVideoRenderer {
             canvas.drawColor(COLOR_BG_TOP)
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), bgPaint)
 
-            // L1: mock aplikasi ber-scroll parallax + scrim gelap.
-            val mockH = appMock.height.toFloat()
-            val scroll = tSec * 26f
-            var mockY = -mod(scroll, mockH)
-            bitmapPaint.alpha = 255
-            while (mockY < HEIGHT) {
-                canvas.drawBitmap(appMock, 0f, mockY, bitmapPaint)
-                mockY += mockH
-            }
-            canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), scrimPaint)
-
-            // L2: pola geometri islami drift.
+            // L1: pola geometri islami drift (latar hidup, tidak mengganggu lirik).
             patternMatrix.setTranslate(
                 mod(tSec * 9f, patternTile.width.toFloat()),
                 -mod(tSec * 6f, patternTile.height.toFloat())
             )
             patternShader.setLocalMatrix(patternMatrix)
-            patternPaint.alpha = 30
+            patternPaint.alpha = 34
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), patternPaint)
 
             // L3: sinar cahaya berputar pelan.
@@ -1681,13 +1718,13 @@ object LyricVideoRenderer {
             // L5: partikel debu emas.
             drawParticles(canvas, tSec)
 
-            // L6: adegan (intro / ayat / outro) — watermark dipindah ke chrome
-            // agar tetap jelas di atas lapisan panggung.
+            // L6: adegan (intro / lirik bergulir / outro) — watermark dipindah ke
+            // chrome agar tetap jelas di atas lapisan panggung.
             val outroStartUs = spans.last().endUs
             when {
                 tUs < INTRO_US -> drawIntro(canvas, tUs)
                 tUs >= outroStartUs -> drawOutro(canvas, (tUs - outroStartUs).coerceAtLeast(0L))
-                else -> drawVerse(canvas, tUs)
+                else -> drawLyrics(canvas, tUs)
             }
 
             // L8: chrome — brand, progres, jam, kredit.
@@ -1744,105 +1781,172 @@ object LyricVideoRenderer {
             canvas.restore()
         }
 
-        private fun drawVerse(canvas: Canvas, tUs: Long) {
-            var index = 0
-            for (i in spans.indices) {
-                if (tUs < spans[i].endUs + VERSE_GAP_US || i == spans.lastIndex) {
-                    index = i
-                    break
-                }
+        // ------------------------------------------------------------------
+        // Adegan lirik: replika Mode Lirik aplikasi (gulir ayat per ayat
+        // mengikuti audio — seperti rekaman layar fitur lirik)
+        // ------------------------------------------------------------------
+
+        /** Satu baris lirik di daftar: layout Arab kecil/redup + besar/terang. */
+        private class LyricItem(
+            val span: VerseSpan,
+            /** Ayat versi redup kecil — dipakai saat bukan ayat aktif. */
+            val small: StaticLayout,
+            /** Ayat versi besar & terang — dipakai saat ayat aktif. */
+            val big: StaticLayout,
+            val translation: StaticLayout?,
+            val slotTop: Int,
+            val slotHeight: Int
+        )
+
+        private fun buildLyricItems(): List<LyricItem> {
+            val items = ArrayList<LyricItem>(spans.size)
+            var y = LIST_TOP_PADDING
+            for (span in spans) {
+                val big = buildBigArabic(span.arabic)
+                val small = buildSmallArabic(span.arabic)
+                val trans = if (span.translation.isNotBlank()) buildTranslationLayout(span.translation) else null
+                val labelH = 58
+                val h = big.height + labelH + (trans?.height ?: 0)
+                items += LyricItem(span, small, big, trans, y, h)
+                y += h + LIST_GAP
             }
-            val span = spans[index]
-            val windowStart = span.startUs
-            val windowEnd = if (index == spans.lastIndex) span.endUs else spans[index + 1].startUs
-            val windowDur = (windowEnd - windowStart).coerceAtLeast(1L)
-            val p = ((tUs - windowStart).toFloat() / windowDur).coerceIn(0f, 1f)
-
-            val entrance = easeOutCubic(((tUs - windowStart) / 560_000f).coerceIn(0f, 1f))
-            val exit = easeInCubic(((tUs - (windowEnd - 520_000L)) / 520_000f).coerceIn(0f, 1f))
-            val alpha = (entrance * (1f - exit) * 255f).toInt().coerceIn(0, 255)
-            if (alpha <= 2) return
-
-            // Panggung gelap di belakang teks agar kontras.
-            stagePaint.alpha = (alpha * 0.72f).toInt().coerceIn(0, 190)
-            canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), stagePaint)
-
-            val verseArt = ensureArt(span)
-
-            // Susun blok: Arab di atas, terjemahan di bawah, di tengah zona aman.
-            val zoneTop = HEIGHT * 0.315f
-            val zoneBottom = HEIGHT * 0.775f
-            val gapY = 56f
-            val blockH = verseArt.arabic.height + gapY + verseArt.translation.height
-            val blockTop = zoneTop + ((zoneBottom - zoneTop - blockH) / 2f).coerceAtLeast(0f)
-            val arabicCenterY = blockTop + verseArt.arabic.height / 2f
-
-            // Ken Burns: zoom 1.0 -> 1.045 + geser halus, arah bergantian per ayat.
-            val kenScale = 1f + 0.045f * easeInOutSine(p)
-            val entranceScale = 0.94f + 0.06f * entrance
-            val exitScale = 1f + 0.05f * exit
-            val scale = entranceScale * kenScale * exitScale
-            val panDir = if (index % 2 == 0) -1f else 1f
-            val panX = panDir * 34f * easeInOutSine(p)
-            val panY = -26f * p
-
-            canvas.save()
-            canvas.translate(WIDTH * 0.5f + panX, arabicCenterY + panY)
-            canvas.scale(scale, scale)
-            canvas.translate(-WIDTH * 0.5f, -arabicCenterY)
-
-            // Jejak gerak (pseudo motion blur) saat masuk.
-            if (entrance < 0.85f) {
-                val ghost = (alpha * 0.14f).toInt().coerceIn(0, 255)
-                bitmapPaint.alpha = ghost
-                canvas.drawBitmap(verseArt.arabic, (WIDTH - verseArt.arabic.width) / 2f, blockTop + 18f, bitmapPaint)
-                bitmapPaint.alpha = (ghost / 2).coerceAtMost(255)
-                canvas.drawBitmap(verseArt.arabic, (WIDTH - verseArt.arabic.width) / 2f, blockTop + 36f, bitmapPaint)
-            }
-
-            bitmapPaint.alpha = alpha
-            canvas.drawBitmap(verseArt.arabic, (WIDTH - verseArt.arabic.width) / 2f, blockTop, bitmapPaint)
-
-            val translationY = blockTop + verseArt.arabic.height + gapY
-            bitmapPaint.alpha = (alpha * 0.9f).toInt().coerceAtMost(255)
-            canvas.drawBitmap(verseArt.translation, (WIDTH - verseArt.translation.width) / 2f, translationY, bitmapPaint)
-            canvas.restore()
-
-            // Chip nomor ayat: masuk dengan efek pegas.
-            val pillScale = easeOutBack(((tUs - windowStart) / 430_000f).coerceIn(0f, 1f))
-            val pillAlpha = (entrance * 255f).toInt().coerceIn(0, 255)
-            drawAyahPill(canvas, index, pillScale, pillAlpha)
+            return items
         }
 
-        private fun drawAyahPill(canvas: Canvas, index: Int, pillScale: Float, alpha: Int) {
-            val span = spans[index]
-            val ayahLabel = "${span.ayah} / ${spans.last().ayah}"
-            val labelWidth = pillTextPaint.measureText(ayahLabel)
-            val pillWidth = labelWidth + 104f
-            val pillTop = 168f
-            val cx = WIDTH * 0.5f
-            val cy = pillTop + 34f
+        private fun activeSpanIndex(tUs: Long): Int {
+            for (i in spans.indices) {
+                if (tUs < spans[i].endUs + VERSE_GAP_US || i == spans.lastIndex) return i
+            }
+            return spans.lastIndex
+        }
+
+        private fun maxScroll(): Float =
+            (lyricItems.last().slotTop + lyricItems.last().slotHeight - (lyricBottom - lyricTop))
+                .coerceAtLeast(0f)
+
+        /** Geser gulir halus (exponential smoothing) menuju ayat aktif. */
+        private fun updateScroll(activeIdx: Int, tUs: Long) {
+            val dtUs = if (lastTUs < 0L) 0L else (tUs - lastTUs).coerceAtLeast(0L)
+            lastTUs = tUs
+            val item = lyricItems[activeIdx]
+            val focusY = lyricTop + (lyricBottom - lyricTop) * 0.40f
+            val target = (item.slotTop + item.big.height * 0.5f - focusY).coerceIn(0f, maxScroll())
+            if (dtUs == 0L || tUs < INTRO_US) {
+                scrollY = target
+                return
+            }
+            val dtSec = dtUs / 1_000_000f
+            val k = 1f - Math.exp((-dtSec / 0.42).toDouble()).toFloat()
+            scrollY += (target - scrollY) * k
+        }
+
+        private fun drawLyrics(canvas: Canvas, tUs: Long) {
+            val activeIdx = activeSpanIndex(tUs)
+            updateScroll(activeIdx, tUs)
 
             canvas.save()
-            canvas.translate(cx, cy)
-            val s = pillScale.coerceAtLeast(0.0001f)
-            canvas.scale(s, s)
-            canvas.translate(-cx, -cy)
-
-            pillPaint.alpha = (alpha * 0.82f).toInt().coerceIn(0, 255)
-            pillStroke.alpha = (alpha * 0.9f).toInt().coerceIn(0, 255)
-            rect.set(cx - pillWidth / 2f, pillTop, cx + pillWidth / 2f, pillTop + 68f)
-            canvas.drawRoundRect(rect, 34f, 34f, pillPaint)
-            canvas.drawRoundRect(rect, 34f, 34f, pillStroke)
-            pillTextPaint.alpha = alpha
-            canvas.drawText(ayahLabel, cx, pillTop + 46f, pillTextPaint)
+            canvas.clipRect(0f, lyricTop, WIDTH.toFloat(), lyricBottom)
+            canvas.translate(0f, -scrollY)
+            val x = (WIDTH - contentWidth) / 2f
+            val cullTop = scrollY - 500f
+            val cullBottom = scrollY + (lyricBottom - lyricTop) + 500f
+            for (i in lyricItems.indices) {
+                val item = lyricItems[i]
+                if (item.slotTop + item.slotHeight < cullTop) continue
+                if (item.slotTop > cullBottom) break
+                if (i == activeIdx) {
+                    // Ayat aktif: pop masuk lembut + label ayat + terjemahan.
+                    val entrance = easeOutCubic(((tUs - item.span.startUs) / 480_000f).coerceIn(0f, 1f))
+                    val pop = 0.96f + 0.04f * entrance
+                    val blockCenterY = item.slotTop + item.big.height / 2f
+                    canvas.save()
+                    canvas.translate(WIDTH * 0.5f, blockCenterY)
+                    canvas.scale(pop, pop)
+                    canvas.translate(-WIDTH * 0.5f, -blockCenterY)
+                    item.big.drawAt(canvas, x, item.slotTop.toFloat())
+                    labelPaint.alpha = (entrance * 255f).toInt().coerceIn(0, 255)
+                    canvas.drawText(
+                        "Ayat ${item.span.ayah}",
+                        x + 6f, (item.slotTop + item.big.height + 44).toFloat(), labelPaint
+                    )
+                    item.translation?.drawAt(canvas, x, (item.slotTop + item.big.height + 58).toFloat())
+                    canvas.restore()
+                } else {
+                    item.small.drawAt(canvas, x, item.slotTop.toFloat())
+                }
+            }
             canvas.restore()
+        }
 
-            surahPaint.alpha = (alpha * 0.7f).toInt().coerceIn(0, 255)
-            canvas.drawText(
-                "${spec.surahName} · ${spec.reciterName}",
-                WIDTH * 0.5f, pillTop + 116f, surahPaint
-            )
+        /** Gambar layout pada posisi (x, y). */
+        private fun StaticLayout.drawAt(c: Canvas, x: Float, y: Float) {
+            c.save()
+            c.translate(x, y)
+            draw(c)
+            c.restore()
+        }
+
+        /** Ayat versi redup kecil (46 px, alpha 84) — seperti baris non-aktif di aplikasi. */
+        private fun buildSmallArabic(text: String): StaticLayout {
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+                color = COLOR_IVORY
+                alpha = 84
+                textSize = 46f
+                typeface = amiri
+            }
+            return StaticLayout.Builder
+                .obtain(text, 0, text.length, paint, contentWidth)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setLineSpacing(0f, 1.42f)
+                .setIncludePad(false)
+                .build()
+        }
+
+        /** Ayat aktif: besar & terang; ukuran turun otomatis agar tak terpotong. */
+        private fun buildBigArabic(text: String): StaticLayout {
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+                color = COLOR_IVORY
+                typeface = amiri
+            }
+            var layout: StaticLayout? = null
+            for (size in intArrayOf(98, 90, 82, 74, 66, 58, 50, 44)) {
+                paint.textSize = size.toFloat()
+                val candidate = StaticLayout.Builder
+                    .obtain(text, 0, text.length, paint, contentWidth)
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                    .setLineSpacing(0f, 1.34f)
+                    .setIncludePad(false)
+                    .build()
+                layout = candidate
+                var widest = 0f
+                for (i in 0 until candidate.lineCount) widest = maxOf(widest, candidate.getLineMax(i))
+                if (widest <= contentWidth && candidate.height <= HEIGHT * 0.24f) break
+            }
+            return layout!!
+        }
+
+        /** Terjemahan ayat aktif — seperti aplikasi saat ayat aktif. */
+        private fun buildTranslationLayout(text: String): StaticLayout {
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+                color = COLOR_IVORY
+                alpha = 196
+                typeface = sans
+            }
+            var layout: StaticLayout? = null
+            for (size in intArrayOf(42, 36, 30)) {
+                paint.textSize = size.toFloat()
+                val candidate = StaticLayout.Builder
+                    .obtain(text, 0, text.length, paint, contentWidth)
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                    .setLineSpacing(0f, 1.32f)
+                    .setIncludePad(false)
+                    .build()
+                layout = candidate
+                var widest = 0f
+                for (i in 0 until candidate.lineCount) widest = maxOf(widest, candidate.getLineMax(i))
+                if (widest <= contentWidth && candidate.height <= HEIGHT * 0.13f) break
+            }
+            return layout!!
         }
 
         private fun drawOutro(canvas: Canvas, elapsedUs: Long) {
@@ -1892,42 +1996,90 @@ object LyricVideoRenderer {
                 WIDTH - 46f - brandPaint.measureText(BRAND_TEXT) - 26f, 99f, 9f, brandDotPaint
             )
 
-            // Progres + jam + kredit.
-            val progress = if (totalUs > 0) (tUs.toDouble() / totalUs).coerceIn(0.0, 1.0) else 0.0
+            // ---- Panel pemutar ala Mode Lirik: judul, visualizer, slider, waktu, kontrol ----
+            val tSec = tUs / 1_000_000f
+            val progress = if (totalUs > 0) (tUs.toFloat() / totalUs).coerceIn(0f, 1f) else 0f
+
+            // Judul surah (kiri) + nama Arab (kanan) — seperti header aplikasi.
+            canvas.drawText(spec.surahName, 84f, 218f, titlePaint)
+            canvas.drawText("Murottal · ${spec.reciterName}", 84f, 264f, titleSubPaint)
+            canvas.drawText(spec.surahArabic, WIDTH - 84f, 226f, titleArabicPaint)
+            rect.set(84f, 300f, WIDTH - 84f, 302f)
+            canvas.drawRoundRect(rect, 1f, 1f, trackPaint)
+
+            // Visualizer: bar mengikuti intensitas audio NYATA (RMS dari PCM).
+            val rawLevel = levelProvider(tUs)
+            visLevel = max(rawLevel, visLevel * 0.90f)
+            val level = visLevel.coerceIn(0f, 1f)
+            val barCount = 42
+            val barW = 13f
+            val barGap = 8f
+            val totalW = barCount * (barW + barGap) - barGap
+            val startX = (WIDTH - totalW) / 2f
+            val baseline = HEIGHT - 535f
+            for (i in 0 until barCount) {
+                val organic = 0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(tSec * 2.6f + i * 0.83f))
+                val h = 6f + 145f * level * organic
+                val cx = startX + i * (barW + barGap) + barW / 2f
+                barPaint.alpha = (110 + 120 * (h / 151f)).toInt().coerceIn(90, 230)
+                rect.set(cx - barW / 2f, baseline - h, cx + barW / 2f, baseline)
+                canvas.drawRoundRect(rect, 6f, 6f, barPaint)
+            }
+
+            // Slider progres + waktu kiri/kanan (persis seperti aplikasi).
             val barLeft = 84f
             val barRight = WIDTH - 84f
-            val barY = HEIGHT - 170f
+            val barY = HEIGHT - 470f
             rect.set(barLeft, barY, barRight, barY + 10f)
             canvas.drawRoundRect(rect, 5f, 5f, trackPaint)
-            val filledW = (barRight - barLeft) * progress.toFloat()
+            val filledW = (barRight - barLeft) * progress
             if (filledW > 4f) {
                 rect.set(barLeft, barY, barLeft + filledW, barY + 10f)
                 canvas.drawRoundRect(rect, 5f, 5f, progressPaint)
-
-                // Kilau berjalan di atas bagian terisi.
-                val tSec = tUs / 1_000_000f
-                val sx = barLeft + mod(tSec * 210f, filledW + 160f) - 80f
-                shimmerMatrix.setTranslate(sx, 0f)
-                (shimmerPaint.shader as LinearGradient).setLocalMatrix(shimmerMatrix)
-                canvas.save()
-                canvas.clipRect(barLeft, barY - 1f, barLeft + filledW, barY + 11f)
-                canvas.drawRect(barLeft, barY, barRight, barY + 10f, shimmerPaint)
-                canvas.restore()
-
-                // Kepala bar yang menyala dan berdenyut.
-                val pulse = 0.5f + 0.5f * kotlin.math.sin(tSec * 2.6f)
-                glowHeadPaint.alpha = (150 + 80 * pulse).toInt().coerceIn(0, 255)
-                val head = barLeft + filledW
-                canvas.drawBitmap(glowHead(), head - 52f, barY - 46f, glowHeadPaint)
             }
-            canvas.drawText(
-                "${formatClock(tUs / 1000)}  /  ${formatClock(totalUs / 1000)}",
-                WIDTH * 0.5f, barY - 44f, timePaint
-            )
+            val head = barLeft + filledW
+            glowHeadPaint.alpha = 255
+            canvas.drawBitmap(glowHead(), head - 52f, barY - 46f, glowHeadPaint)
+            rect.set(head - 12f, barY - 7f, head + 12f, barY + 17f)
+            canvas.drawRoundRect(rect, 12f, 12f, progressPaint)
+
+            timePaint.textAlign = Paint.Align.LEFT
+            canvas.drawText(formatClock(tUs / 1000), barLeft, barY - 36f, timePaint)
+            timePaint.textAlign = Paint.Align.RIGHT
+            canvas.drawText(formatClock(totalUs / 1000), barRight, barY - 36f, timePaint)
+
+            // Kontrol transport: prev / putar / next.
+            val cy = HEIGHT - 320f
+            val playCx = WIDTH * 0.5f
+            canvas.drawCircle(playCx, cy, 84f, playCirclePaint)
+            rect.set(playCx - 34f, cy - 38f, playCx - 12f, cy + 38f)
+            canvas.drawRoundRect(rect, 8f, 8f, glyphDarkPaint)
+            rect.set(playCx + 12f, cy - 38f, playCx + 34f, cy + 38f)
+            canvas.drawRoundRect(rect, 8f, 8f, glyphDarkPaint)
+            drawSkipIcon(canvas, playCx - 250f, cy, forward = false)
+            drawSkipIcon(canvas, playCx + 250f, cy, forward = true)
+
             canvas.drawText(
                 "Dibuat dengan $BRAND_TEXT · Video Lirik Murottal",
-                WIDTH * 0.5f, barY + 64f, creditPaint
+                WIDTH * 0.5f, HEIGHT - 150f, creditPaint
             )
+        }
+
+        /** Ikon lompat ayat (prev/next): segitiga + garis, seperti pemutar musik. */
+        private fun drawSkipIcon(canvas: Canvas, cx: Float, cy: Float, forward: Boolean) {
+            val dir = if (forward) 1f else -1f
+            path.reset()
+            path.moveTo(cx + dir * 30f, cy)
+            path.lineTo(cx - dir * 22f, cy - 30f)
+            path.lineTo(cx - dir * 22f, cy + 30f)
+            path.close()
+            canvas.drawPath(path, glyphPaint)
+            if (forward) {
+                rect.set(cx + 24f, cy - 30f, cx + 30f, cy + 30f)
+            } else {
+                rect.set(cx - 30f, cy - 30f, cx - 24f, cy + 30f)
+            }
+            canvas.drawRoundRect(rect, 3f, 3f, glyphPaint)
         }
 
         // ------------------------------------------------------------------
@@ -2019,123 +2171,6 @@ object LyricVideoRenderer {
         // Prerender lapisan latar
         // ------------------------------------------------------------------
 
-        /** Mock tampilan beranda Huvana — digambar sekali, jadi latar parallax. */
-        private fun buildAppMock(): Bitmap {
-            val w = WIDTH
-            val h = 2560
-            val bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bm)
-            val panel = 0xFF171310.toInt()
-            c.drawColor(panel)
-
-            val cardBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF211B14.toInt() }
-            val cardStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = (COLOR_AMBER and 0x00FFFFFF) or 0x2E000000
-                style = Paint.Style.STROKE
-                strokeWidth = 2f
-            }
-            val amberFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
-            val amberFaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = (COLOR_AMBER and 0x00FFFFFF) or 0x40000000
-            }
-            val trackFaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = (COLOR_IVORY and 0x00FFFFFF) or 0x26000000
-            }
-            fun label(size: Float, alpha: Int, align: Paint.Align = Paint.Align.LEFT) =
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = COLOR_IVORY
-                    this.alpha = alpha
-                    textSize = size
-                    typeface = sans
-                    this.textAlign = align
-                }
-            val title44 = label(44f, 232)
-            val name34 = label(34f, 214)
-            val sub24 = label(24f, 140)
-            val section26 = label(26f, 150).apply { letterSpacing = 0.28f }
-            val arabicName = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_IVORY
-                alpha = 216
-                textSize = 48f
-                typeface = amiri
-                textAlign = Paint.Align.RIGHT
-            }
-            val arabicHero = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_AMBER
-                alpha = 210
-                textSize = 66f
-                typeface = amiri
-                textAlign = Paint.Align.RIGHT
-            }
-
-            // Header: logo + nama aplikasi.
-            c.drawCircle(98f, 122f, 46f, amberFaint)
-            c.drawCircle(98f, 122f, 46f, cardStroke)
-            c.drawCircle(98f, 122f, 23f, amberFill)
-            c.drawCircle(108f, 114f, 21f, Paint().apply { color = panel })
-            c.drawText("Huvana", 174f, 116f, title44)
-            c.drawText("Al-Qur'an Digital", 174f, 156f, sub24)
-
-            // Kartu lanjutkan membaca.
-            rect.set(84f, 226f, w - 84f, 452f)
-            c.drawRoundRect(rect, 30f, 30f, cardBg)
-            c.drawRoundRect(rect, 30f, 30f, cardStroke)
-            c.drawText("LANJUTKAN MEMBACA", 132f, 292f, section26)
-            c.drawText("Al-Baqarah", 132f, 352f, label(46f, 232))
-            c.drawText("Ayat 123 dari 286", 132f, 400f, sub24)
-            rect.set(132f, 418f, w - 280f, 430f)
-            c.drawRoundRect(rect, 6f, 6f, trackFaint)
-            rect.set(132f, 418f, 132f + (w - 280f - 132f) * 0.43f, 430f)
-            c.drawRoundRect(rect, 6f, 6f, amberFill)
-            c.drawText("البقرة", w - 132f, 372f, arabicHero)
-
-            // Pill pencarian.
-            rect.set(84f, 492f, w - 84f, 572f)
-            c.drawRoundRect(rect, 40f, 40f, cardBg)
-            c.drawRoundRect(rect, 40f, 40f, cardStroke)
-            c.drawCircle(136f, 532f, 14f, cardStroke)
-            c.drawLine(146f, 542f, 158f, 554f, cardStroke)
-            c.drawText("Cari surah, tema, juz…", 186f, 542f, sub24)
-
-            // Label daftar.
-            c.drawText("DAFTAR SURAH", 84f, 648f, section26)
-
-            // Lima kartu surah.
-            val samples = arrayOf(
-                Triple("الفاتحة", "Al-Fatihah", "Pembuka · 7 ayat"),
-                Triple("البقرة", "Al-Baqarah", "Sapi · 286 ayat"),
-                Triple("آل عمران", "Ali 'Imran", "Keluarga Imran · 200 ayat"),
-                Triple("النساء", "An-Nisa", "Wanita · 176 ayat"),
-                Triple("الاخلاص", "Al-Ikhlas", "Ikhlas · 4 ayat")
-            )
-            var y = 690f
-            samples.forEachIndexed { i, item ->
-                rect.set(84f, y, w - 84f, y + 156f)
-                c.drawRoundRect(rect, 26f, 26f, cardBg)
-                c.drawRoundRect(rect, 26f, 26f, cardStroke)
-                c.drawCircle(172f, y + 78f, 40f, cardStroke)
-                c.drawText((i + 1).toString(), 172f, y + 92f, label(34f, 200, Paint.Align.CENTER))
-                c.drawText(item.second, 246f, y + 74f, name34)
-                c.drawText(item.third, 246f, y + 116f, sub24)
-                c.drawText(item.first, w - 136f, y + 92f, arabicName)
-                y += 156f + 24f
-            }
-
-            // Bar navigasi bawah.
-            val navTop = h - 196f
-            rect.set(84f, navTop, w - 84f, h - 84f)
-            c.drawRoundRect(rect, 56f, 56f, cardBg)
-            c.drawRoundRect(rect, 56f, 56f, cardStroke)
-            val items = arrayOf("Baca", "Audio", "Doa", "Lain")
-            val step = (w - 168f) / items.size
-            items.forEachIndexed { i, name ->
-                val cx = 84f + step * i + step / 2f
-                c.drawCircle(cx, navTop + 52f, if (i == 0) 16f else 12f, if (i == 0) amberFill else trackFaint)
-                c.drawText(name, cx, navTop + 92f, label(23f, if (i == 0) 200 else 120, Paint.Align.CENTER))
-            }
-            return bm
-        }
-
         /** Ubin pola bintang segi delapan yang seamless. */
         private fun buildPatternTile(): Bitmap {
             val s = 360
@@ -2218,107 +2253,6 @@ object LyricVideoRenderer {
                     amber = rng.nextFloat() < 0.62f
                 )
             }
-        }
-
-        // ------------------------------------------------------------------
-        // Render teks ayat (bitmap cache per ayat)
-        // ------------------------------------------------------------------
-
-        private fun ensureArt(span: VerseSpan): VerseArt {
-            art?.takeIf { it.ayah == span.ayah }?.let { return it }
-            val newArt = VerseArt(
-                ayah = span.ayah,
-                arabic = renderArabic(span.arabic),
-                translation = renderTranslation(span.translation)
-            )
-            art = newArt
-            return newArt
-        }
-
-        /**
-         * Render teks Arab ke bitmap. Ukuran huruf dipilih agar SEMUA baris muat
-         * di dalam lebar konten (mencegah teks terpotong di tepi) dan tinggi
-         * bitmap tidak melebihi zona konten.
-         */
-        private fun renderArabic(text: String): Bitmap {
-            val maxHeight = (HEIGHT * 0.30f).toInt()
-            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-                color = COLOR_IVORY
-                typeface = amiri
-            }
-            var layout: StaticLayout? = null
-            var widest = 0
-            for (size in intArrayOf(118, 108, 98, 88, 78, 68, 60, 52, 44, 38, 34)) {
-                paint.textSize = size.toFloat()
-                val candidate = StaticLayout.Builder
-                    .obtain(text, 0, text.length, paint, contentWidth)
-                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                    .setLineSpacing(0f, 1.30f)
-                    .setIncludePad(false)
-                    .build()
-                var w = 0f
-                for (i in 0 until candidate.lineCount) {
-                    w = maxOf(w, candidate.getLineMax(i))
-                }
-                if ((w <= contentWidth && candidate.height <= maxHeight) || size == 34) {
-                    layout = candidate
-                    widest = kotlin.math.ceil(w.toDouble()).toInt().coerceAtLeast(1)
-                    break
-                }
-            }
-            val l = layout!!
-            val padX = 56
-            val padY = 44
-            val bm = Bitmap.createBitmap(
-                (widest + padX * 2).coerceAtMost(WIDTH),
-                (l.height + padY * 2).coerceAtLeast(1),
-                Bitmap.Config.ARGB_8888
-            )
-            val c = Canvas(bm)
-            c.translate(padX.toFloat(), padY.toFloat())
-            l.draw(c)
-            return bm
-        }
-
-        private fun renderTranslation(text: String): Bitmap {
-            val maxHeight = (HEIGHT * 0.24f).toInt()
-            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_IVORY
-                alpha = 214
-                typeface = sans
-            }
-            var layout: StaticLayout? = null
-            var widest = 0
-            for (size in intArrayOf(46, 42, 38, 34)) {
-                paint.textSize = size.toFloat()
-                val candidate = StaticLayout.Builder
-                    .obtain(text, 0, text.length, paint, contentWidth)
-                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                    .setLineSpacing(0f, 1.36f)
-                    .setIncludePad(false)
-                    .build()
-                var w = 0f
-                for (i in 0 until candidate.lineCount) {
-                    w = maxOf(w, candidate.getLineMax(i))
-                }
-                if ((w <= contentWidth && candidate.height <= maxHeight) || size == 34) {
-                    layout = candidate
-                    widest = kotlin.math.ceil(w.toDouble()).toInt().coerceAtLeast(1)
-                    break
-                }
-            }
-            val l = layout!!
-            val padX = 32
-            val padY = 20
-            val bm = Bitmap.createBitmap(
-                (widest + padX * 2).coerceAtMost(WIDTH),
-                (l.height + padY * 2).coerceAtLeast(1),
-                Bitmap.Config.ARGB_8888
-            )
-            val c = Canvas(bm)
-            c.translate(padX.toFloat(), padY.toFloat())
-            l.draw(c)
-            return bm
         }
 
         // ------------------------------------------------------------------

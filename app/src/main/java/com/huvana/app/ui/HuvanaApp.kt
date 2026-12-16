@@ -311,7 +311,8 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                         prefs = prefs,
                         audioPlayer = audioPlayer,
                         onBack = { navController.popBackStack() },
-                        onOpenSettings = { showSettings = true }
+                        onOpenSettings = { showSettings = true },
+                        onOpenLyricVideo = { navController.navigate("lyric-video/$number") }
                     )
                 }
             }

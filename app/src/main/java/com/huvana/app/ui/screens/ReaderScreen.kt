@@ -150,7 +150,8 @@ fun ReaderScreen(
     prefs: AppPreferences,
     audioPlayer: SurahAudioPlayer,
     onBack: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenLyricVideo: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -481,7 +482,11 @@ fun ReaderScreen(
         LyricsModeDialog(
             prefs = prefs,
             player = audioPlayer,
-            onDismiss = { showLyrics = false }
+            onDismiss = { showLyrics = false },
+            onOpenLyricVideo = {
+                showLyrics = false
+                onOpenLyricVideo()
+            }
         )
     }
 
