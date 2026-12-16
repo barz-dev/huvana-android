@@ -525,7 +525,7 @@ fun LyricVideoScreen(
                             }
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                "Setiap video diberi tanda kecil \"Huvana\" di sudut atas dan teks \"barz-developer\" transparan di tengah sebagai penanda pembuat aplikasi.",
+                                "Setiap video diberi tanda kecil \"Huvana\" di sudut kanan atas dan teks \"barz-developer\" transparan di sudut kiri atas sebagai penanda pembuat aplikasi — keduanya kecil dan tidak menutupi lirik.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant
                             )

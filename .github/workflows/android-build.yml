@@ -81,18 +81,14 @@ jobs:
           printf '%s\n' \
             "**Unduh:** [Huvana-v${VERSION}-android.apk](../../releases/download/${TAG}/Huvana-v${VERSION}-android.apk)" \
             "" \
-            "**Video Lirik redesign sinematik (tidak ada frame polos lagi):**" \
-            "- Adegan intro (judul surah berornamen) dan outro (segel brand Huvana)" \
-            "- Latar berlapis animasi: tampilan aplikasi Huvana bergerak parallax, pola geometri islami, sinar cahaya, partikel debu emas berkelip, glow bernapas, vignette sinematik" \
-            "- Animasi ayat: masuk halus (fade + geser + skala), efek Ken Burns (zoom + pan), keluar menyatu, chip nomor ayat pegas" \
-            "- Watermark barz-developer kini teks transparan miring — tanpa kotak" \
-            "- Perbaikan teks Arab terpotong di tepi layar" \
-            "- Perbaikan sinkronisasi audio-visual (audio tidak lagi mendahului tampilan ayat)" \
+            "**Perbaikan utama — video lirik tidak berhenti di tengah lagi:**" \
+            "- Durasi tiap ayat kini dihitung dari audio yang benar-benar didekode (PCM nyata), bukan metadata MP3 yang sering salah — bacaan tidak terpotong di tengah kata dan video tuntas sampai ayat terakhir" \
+            "- Audio diturunkan ke PCM 44,1 kHz stereo lebih dahulu, lalu disalurkan tanpa dekoder di tengah render — tidak ada proses macet di tengah jalan" \
+            "- Penutup render wajib: EOS audio & video tercetak penuh sebelum video dianggap selesai; bila encoder gagal, aplikasi melaporkan gagal secara jelas (tidak lagi menyimpan MP4 pendek diam-diam)" \
+            "- Progress baru: tahap Menganalisis audio ayat N sebelum Membuat video" \
             "" \
-            "**Fitur baru — Bagikan Surah Lengkap:**" \
-            "- Tombol bagikan di top bar surah + seksi SELURUH SURAH di sheet ayat" \
-            "- Mode teks: seluruh ayat Arab + terjemahan, tanpa terpotong" \
-            "- Mode foto: kartu berbrand Huvana; surah pendek satu halaman tinggi menyesuaikan isi, surah panjang otomatis dipecah beberapa halaman 1080x2560" \
+            "**Watermark lebih kecil & elegan:**" \
+            "- Teks barz-developer transparan kini kecil di sudut kiri atas, sebaris dengan Huvana di sudut kanan atas — tidak menutupi lirik maupun konten" \
             "" \
             "- Pembaruan dapat dipasang langsung dari aplikasi (Pengaturan → Periksa pembaruan)" \
             "- APK ditandatangani kunci rilis stabil Huvana — pembaruan tidak bentrok" \

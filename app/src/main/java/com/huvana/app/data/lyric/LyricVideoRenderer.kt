@@ -58,12 +58,18 @@ data class LyricVideoOutcome(
 /**
  * Mesin pembuat video lirik murottal (1080x1920, H.264 + AAC).
  *
- * Alur: pastikan audio tiap ayat tersedia -> ukur durasi tiap ayat -> susun
- * timeline -> render tiap frame (teks Arab + terjemahan + watermark) -> feed
- * encoder video & audio -> MediaMuxer menulis MP4.
+ * Alur: pastikan audio tiap ayat tersedia -> DEKODE tiap ayat ke PCM 44,1 kHz
+ * stereo (durasi timeline dihitung dari jumlah sampel NYATA hasil dekode, bukan
+ * metadata MP3 yang sering salah pada berkas VBR — inilah penyebab video/audio
+ * "berhenti di tengah" sebelumnya) -> susun timeline -> render tiap frame ->
+ * feed encoder video & audio -> MediaMuxer menulis MP4.
  *
- * Watermark wajib: tulisan "Huvana" kecil di sudut atas kanan dan teks
- * transparan "barz-developer" di tengah layar.
+ * Watermark wajib: tulisan "Huvana" kecil di sudut kanan atas dan teks
+ * "barz-developer" kecil transparan di sudut kiri atas — tidak menutupi lirik.
+ *
+ * Jaminan anti-terpotong: EOS kedua track WAJIB tercetak ke muxer sebelum
+ * render dianggap selesai; kalau tidak, render GAGAL secara terlihat (bukan
+ * diam-diam menyimpan MP4 yang pendek).
  */
 object LyricVideoRenderer {
 
@@ -82,6 +88,9 @@ object LyricVideoRenderer {
     private const val BRAND_TEXT = "Huvana"
     private const val SAMPLE_RATE = 44_100
     private const val CHANNELS = 2
+
+    /** Batas cache PCM di disk (~512 MB ≈ 48 menit audio); di atas itu dekode langsung. */
+    private const val PCM_BUDGET_BYTES = 512L * 1024 * 1024
 
     private class VerseSpan(
         val ayah: Int,
@@ -150,62 +159,99 @@ object LyricVideoRenderer {
             files += local
         }
 
-        // 3. Ukur durasi tiap ayat dan susun timeline.
-        onProgress(0.30f, "Mengukur durasi ayat…")
+        // 3. DEKODE tiap ayat ke PCM (44,1 kHz stereo) dan susun timeline dari
+        //    durasi NYATA hasil dekode. Metadata MP3 (MediaMetadataRetriever)
+        //    sering melaporkan durasi yang salah pada berkas VBR sehingga slot
+        //    ayat lebih pendek dari bacaan sungguhan — bacaan terpotong di
+        //    tengah kata dan video "berhenti di tengah". Dekode nyata meniadakan
+        //    masalah ini.
+        onProgress(0.30f, "Menganalisis audio…")
+        val pcmRoot = File(appContext.filesDir, "lyric/pcm")
+        runCatching { pcmRoot.deleteRecursively() } // bersihkan cache render lama.
+        val pcmDir = File(pcmRoot, "${spec.reciterId}_${spec.surah}_${System.currentTimeMillis()}")
         val spans = ArrayList<VerseSpan>(files.size)
+        val sources = ArrayList<PcmSource>(files.size)
+        var cachedBytes = 0L
         var cursorUs = INTRO_US // adegan pembuka sebelum ayat pertama.
-        files.forEachIndexed { index, file ->
-            ensureNotCanceled(isCanceled)
-            val durUs = measureDurationUs(file)
-            val ayah = ayahRange.first + index
-            val ayahData = detail.ayahs.getOrNull(ayah - 1)
-            spans += VerseSpan(
-                ayah = ayah,
-                arabic = ayahData?.arabic.orEmpty(),
-                translation = ayahData?.translation.orEmpty(),
-                startUs = cursorUs,
-                audioUs = durUs
+        try {
+            pcmDir.mkdirs()
+            files.forEachIndexed { index, file ->
+                ensureNotCanceled(isCanceled)
+                val ayah = ayahRange.first + index
+                val ayahData = detail.ayahs.getOrNull(ayah - 1)
+                onProgress(
+                    0.30f + 0.10f * index / files.size,
+                    "Menganalisis audio ayat $ayah…"
+                )
+                val decoded = decodeToPcm(
+                    source = file,
+                    target = File(pcmDir, "ayat_$ayah.pcm"),
+                    budgetBytes = PCM_BUDGET_BYTES - cachedBytes
+                )
+                val metadataUs = measureDurationUs(file)
+                val audioUs = if (decoded.frames > 0) {
+                    decoded.frames * 1_000_000L / SAMPLE_RATE
+                } else {
+                    metadataUs // dekoder gagal: jatuh ke metadata + keheningan slot.
+                }
+                if (decoded.cached) cachedBytes += decoded.frames * 2 * CHANNELS
+                sources += PcmSource(
+                    pcmFile = if (decoded.cached) decoded.target else null,
+                    sourceFile = file,
+                    frames = decoded.frames,
+                    audioUs = audioUs
+                )
+                spans += VerseSpan(
+                    ayah = ayah,
+                    arabic = ayahData?.arabic.orEmpty(),
+                    translation = ayahData?.translation.orEmpty(),
+                    startUs = cursorUs,
+                    audioUs = audioUs
+                )
+                cursorUs += audioUs + VERSE_GAP_US
+            }
+            if (spans.isEmpty()) throw LyricVideoRenderException("Tidak ada ayat untuk diproses.")
+            val totalUs = spans.last().endUs + OUTRO_US
+            val totalSeconds = totalUs / 1_000_000.0
+
+            // 4. Parameter keluaran adaptif.
+            val fps = when {
+                totalSeconds <= 90 -> 30
+                totalSeconds <= 600 -> 24
+                totalSeconds <= 1_800 -> 15
+                else -> 10
+            }
+            val bitrate = when {
+                totalSeconds <= 60 -> 12_000_000
+                totalSeconds <= 300 -> 8_000_000
+                totalSeconds <= 900 -> 6_000_000
+                else -> 3_500_000
+            }
+
+            // 5. Encode.
+            onProgress(0.42f, "Menyiapkan encoder…")
+            encode(
+                context = appContext,
+                spec = spec,
+                spans = spans,
+                sources = sources,
+                output = output,
+                fps = fps,
+                bitrate = bitrate,
+                totalUs = totalUs,
+                onProgress = onProgress,
+                isCanceled = isCanceled
             )
-            cursorUs += durUs + VERSE_GAP_US
+            LyricVideoOutcome(
+                durationMs = totalUs / 1_000,
+                sizeBytes = output.length(),
+                fps = fps,
+                bitrate = bitrate
+            )
+        } finally {
+            // Cache PCM tidak lagi dibutuhkan setelah render (sukses/gagal).
+            runCatching { pcmDir.deleteRecursively() }
         }
-        if (spans.isEmpty()) throw LyricVideoRenderException("Tidak ada ayat untuk diproses.")
-        val totalUs = spans.last().endUs + OUTRO_US
-        val totalSeconds = totalUs / 1_000_000.0
-
-        // 4. Parameter keluaran adaptif.
-        val fps = when {
-            totalSeconds <= 90 -> 30
-            totalSeconds <= 600 -> 24
-            totalSeconds <= 1_800 -> 15
-            else -> 10
-        }
-        val bitrate = when {
-            totalSeconds <= 60 -> 12_000_000
-            totalSeconds <= 300 -> 8_000_000
-            totalSeconds <= 900 -> 6_000_000
-            else -> 3_500_000
-        }
-
-        // 5. Encode.
-        onProgress(0.36f, "Menyiapkan encoder…")
-        encode(
-            context = appContext,
-            spec = spec,
-            spans = spans,
-            files = files,
-            output = output,
-            fps = fps,
-            bitrate = bitrate,
-            totalUs = totalUs,
-            onProgress = onProgress,
-            isCanceled = isCanceled
-        )
-        LyricVideoOutcome(
-            durationMs = totalUs / 1_000,
-            sizeBytes = output.length(),
-            fps = fps,
-            bitrate = bitrate
-        )
     }
 
     private fun ensureNotCanceled(isCanceled: () -> Boolean) {
@@ -258,6 +304,161 @@ object LyricVideoRenderer {
         }
     }
 
+    /** Sumber audio satu ayat untuk pemberi pakan encoder. */
+    private class PcmSource(
+        /** Berkas PCM cache (44,1 kHz stereo, 16-bit); null = dekode langsung saat render. */
+        val pcmFile: File?,
+        val sourceFile: File,
+        /** Jumlah frame PCM nyata hasil dekode (per kanal). */
+        val frames: Long,
+        /** Durasi slot ayat (dari frame nyata, atau metadata bila dekode gagal). */
+        val audioUs: Long
+    )
+
+    private class PcmDecodeResult(
+        val target: File,
+        val frames: Long,
+        /** true bila PCM tertulis di disk (budget cukup); false = hanya hitung frame. */
+        val cached: Boolean
+    )
+
+    /**
+     * Dekode audio ayat ke PCM 44,1 kHz stereo 16-bit.
+     *
+     * Jumlah frame hasil dekode inilah sumber kebenaran durasi ayat — bukan
+     * metadata. Ketika budget disk tersisa cukup, PCM ditulis ke [target] agar
+     * fase render cukup membaca berkas (tanpa dekoder, tanpa risiko macet).
+     * Ketika budget habis, PCM dibuang tetapi frame tetap dihitung.
+     */
+    private fun decodeToPcm(source: File, target: File, budgetBytes: Long): PcmDecodeResult {
+        val cache = budgetBytes > 4L * 1024 * 1024
+        val extractor = MediaExtractor()
+        var decoder: MediaCodec? = null
+        var output: FileOutputStream? = null
+        var normalizer: PcmNormalizer? = null
+        var frames = 0L
+        var wroteBytes = 0L
+        try {
+            extractor.setDataSource(source.absolutePath)
+            var trackIndex = -1
+            var trackFormat: MediaFormat? = null
+            for (i in 0 until extractor.trackCount) {
+                val f = extractor.getTrackFormat(i)
+                if (f.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
+                    trackIndex = i
+                    trackFormat = f
+                    break
+                }
+            }
+            val format = trackFormat
+            if (trackIndex < 0 || format == null) {
+                return PcmDecodeResult(target, 0L, false)
+            }
+            extractor.selectTrack(trackIndex)
+            val mime = format.getString(MediaFormat.KEY_MIME) ?: "audio/mpeg"
+            val codec = MediaCodec.createDecoderByType(mime)
+            codec.configure(format, null, null, 0)
+            codec.start()
+            decoder = codec
+            normalizer = PcmNormalizer(
+                format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
+                format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            )
+            if (cache) output = FileOutputStream(target)
+
+            val info = MediaCodec.BufferInfo()
+            var eos = false
+            var idleCycles = 0
+            while (!eos) {
+                // Isi input dari extractor.
+                var fed = false
+                val inputIndex = codec.dequeueInputBuffer(0)
+                if (inputIndex >= 0) {
+                    val inputBuffer = codec.getInputBuffer(inputIndex)!!
+                    val sampleSize = extractor.readSampleData(inputBuffer, 0)
+                    if (sampleSize < 0) {
+                        codec.queueInputBuffer(
+                            inputIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM
+                        )
+                    } else {
+                        codec.queueInputBuffer(inputIndex, 0, sampleSize, extractor.sampleTime, 0)
+                        extractor.advance()
+                    }
+                    fed = true
+                    idleCycles = 0
+                }
+                // Tuang output PCM.
+                while (true) {
+                    val outputIndex = codec.dequeueOutputBuffer(info, 10_000)
+                    when {
+                        outputIndex >= 0 -> {
+                            idleCycles = 0
+                            var chunk: ByteArray? = null
+                            if (info.size > 0) {
+                                val buffer = codec.getOutputBuffer(outputIndex)
+                                if (buffer != null) {
+                                    val data = ByteArray(info.size)
+                                    buffer.position(info.offset)
+                                    buffer.get(data)
+                                    chunk = data
+                                }
+                            }
+                            codec.releaseOutputBuffer(outputIndex, false)
+                            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                                eos = true
+                            }
+                            if (chunk != null) {
+                                val pcm = normalizer!!.normalize(chunk)
+                                if (pcm.isNotEmpty()) {
+                                    frames += pcm.size / (2 * CHANNELS)
+                                    if (output != null) {
+                                        output.write(pcm)
+                                        wroteBytes += pcm.size
+                                        // Budget habis di tengah jalan: buang cache
+                                        // parsial, lanjut hitung frame saja.
+                                        if (wroteBytes > budgetBytes) {
+                                            runCatching { output.close() }
+                                            output = null
+                                            runCatching { target.delete() }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                            val nf = codec.outputFormat
+                            normalizer = PcmNormalizer(
+                                nf.getInteger(MediaFormat.KEY_SAMPLE_RATE),
+                                nf.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                            )
+                        }
+                        else -> break // TRY_AGAIN — kembali mengisi input.
+                    }
+                }
+                if (!fed && !eos) {
+                    if (++idleCycles > 5_000) break // penjaga anti-macet.
+                }
+            }
+            val tail = normalizer?.flush() ?: ByteArray(0)
+            if (tail.isNotEmpty()) {
+                frames += tail.size / (2 * CHANNELS)
+                output?.write(tail)
+            }
+            if (frames <= 0L) return PcmDecodeResult(target, 0L, false)
+            val cached = output != null
+            if (!cached) runCatching { target.delete() }
+            return PcmDecodeResult(target, frames, cached)
+        } catch (_: Throwable) {
+            return PcmDecodeResult(target, 0L, false)
+        } finally {
+            runCatching { decoder?.stop(); decoder?.release() }
+            runCatching { extractor.release() }
+            runCatching { output?.close() }
+            // Dekode gagal/kosong: jangan tinggalkan berkas parsial.
+            if (frames <= 0L) runCatching { target.delete() }
+        }
+    }
+
     // ---------------------------------------------------------------------
     // Encoding
     // ---------------------------------------------------------------------
@@ -266,7 +467,7 @@ object LyricVideoRenderer {
         context: Context,
         spec: LyricVideoSpec,
         spans: List<VerseSpan>,
-        files: List<File>,
+        sources: List<PcmSource>,
         output: File,
         fps: Int,
         bitrate: Int,
@@ -305,6 +506,7 @@ object LyricVideoRenderer {
         var glCanvas: GlFrameCanvas? = null
         var inputSurface: Surface? = null
         val info = MediaCodec.BufferInfo()
+        var completedClean = false
 
         try {
             // Jalur input Surface (standar industri untuk MediaCodec encoder):
@@ -316,7 +518,7 @@ object LyricVideoRenderer {
             inputSurface = videoEncoder.createInputSurface()
             videoEncoder.start()
 
-            audioFeeder = AudioFeeder(files, spans, totalUs).also { it.start(audioEncoder) }
+            audioFeeder = AudioFeeder(sources, spans, totalUs).also { it.start(audioEncoder) }
             val audioOutputFormat = audioFeeder.awaitFormatChanged()
 
             bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
@@ -367,28 +569,48 @@ object LyricVideoRenderer {
                 audioFeeder.drain(muxer, audioTrack, info)
 
                 if (frameIndex % 8 == 0L) {
-                    val fraction = 0.38f + 0.58f * (frameIndex.toFloat() / frameCount)
+                    val fraction = 0.44f + 0.52f * (frameIndex.toFloat() / frameCount)
                     val remaining = (frameCount - frameIndex) * frameDurationUs
                     onProgress(fraction.coerceAtMost(0.96f), "Membuat video… ${formatClock(remaining)} tersisa")
                 }
                 frameIndex++
             }
 
+            // ---------------- PENUTUP WAJIB EOS ----------------
+            // Video/audio hanya dianggap selesai bila EOS KEDUA track benar-benar
+            // tercetak ke muxer. Jika encoder menolak menyelesaikan aliran, lempar
+            // gagal secara terlihat — JANGAN diam-diam menyimpan MP4 yang pendek
+            // (inilah penyebab "video berhenti di tengah" sebelumnya).
             onProgress(0.97f, "Menyelesaikan video…")
-            audioFeeder.finishAndDrain(muxer, audioTrack, info)
-            // Dengan input Surface, EOS dilaporkan lewat stream, bukan antrean buffer.
-            videoEncoder.signalEndOfInputStream()
-            var attempts = 0
-            while (attempts++ < 400) {
-                if (drainEncoder(videoEncoder, muxer, videoTrack, info, expectEos = true)) break
+            val audioEos = audioFeeder.finishAndDrain(muxer, audioTrack, info)
+            if (!audioEos) {
+                throw LyricVideoRenderException("Aliran audio tidak selesai di-encode (EOS tidak tercetak).")
             }
+            videoEncoder.signalEndOfInputStream()
+            val videoEos = drainUntilEos(videoEncoder, muxer, videoTrack, info, budgetMs = 20_000L)
+            if (!videoEos) {
+                throw LyricVideoRenderException("Aliran video tidak selesai di-encode (EOS tidak tercetak).")
+            }
+            completedClean = true
         } finally {
             runCatching { glCanvas?.release() }
             runCatching { audioFeeder?.release() }
             runCatching { videoEncoder.stop(); videoEncoder.release() }
             runCatching { audioEncoder.stop(); audioEncoder.release() }
             runCatching { inputSurface?.release() }
-            runCatching { if (muxerStarted) muxer?.stop() }
+            if (muxerStarted) {
+                if (completedClean) {
+                    // muxer.stop() menulis moov atom; kalau ini gagal, MP4 tidak
+                    // layak diputar — laporkan sebagai gagal, bukan "selesai".
+                    try {
+                        muxer?.stop()
+                    } catch (e: Throwable) {
+                        throw LyricVideoRenderException(
+                            "Gagal menutup berkas video: ${e.message ?: e.javaClass.simpleName}"
+                        )
+                    }
+                }
+            }
             runCatching { muxer?.release() }
         }
     }
@@ -419,6 +641,37 @@ object LyricVideoRenderer {
                 else -> return false
             }
         }
+    }
+
+    /**
+     * Tuang sisa output encoder video sampai EOS terlihat, dengan anggaran waktu
+     * longgar (bukan hitungan percobaan yang mudah habis di perangkat lambat).
+     */
+    private fun drainUntilEos(
+        encoder: MediaCodec,
+        muxer: MediaMuxer,
+        track: Int,
+        info: MediaCodec.BufferInfo,
+        budgetMs: Long
+    ): Boolean {
+        val deadline = System.nanoTime() + budgetMs * 1_000_000L
+        while (System.nanoTime() < deadline) {
+            val index = encoder.dequeueOutputBuffer(info, 10_000)
+            when {
+                index == MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
+                index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> Unit
+                index >= 0 -> {
+                    if (info.size > 0 && track >= 0) {
+                        val buffer = encoder.getOutputBuffer(index)
+                        if (buffer != null) muxer.writeSampleData(track, buffer, info)
+                    }
+                    encoder.releaseOutputBuffer(index, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return true
+                }
+                else -> return false
+            }
+        }
+        return false
     }
 
     // ---------------------------------------------------------------------
@@ -599,13 +852,19 @@ object LyricVideoRenderer {
         return if (hours > 0) "%d:%02d:%02d".format(Locale.US, hours, minutes % 60, seconds)
         else "%d:%02d".format(Locale.US, minutes, seconds)
     }
-
     // ---------------------------------------------------------------------
-    // Audio: decode mp3 per ayat -> resample 44,1 kHz stereo -> AAC encoder
+    // Audio: pemberi pakan PCM ke AAC encoder.
+    //
+    // Sumber kebenaran: PCM 44,1 kHz stereo yang SUDAH didekode di fase
+    // ukur (decodeToPcm). Slot tiap ayat = jumlah frame nyata, sehingga
+    // bacaan TIDAK PERNAH terpotong di tengah kata (penyebab "berhenti di
+    // tengah" sebelumnya: slot dipatok metadata MP3 yang salah). Ayat yang
+    // tidak masuk cache disk didekode langsung saat render; ayat yang
+    // dekodenya gagal diisi keheningan agar video tetap selesai utuh.
     // ---------------------------------------------------------------------
 
     private class AudioFeeder(
-        private val files: List<File>,
+        private val sources: List<PcmSource>,
         private val spans: List<VerseSpan>,
         private val totalUs: Long
     ) {
@@ -618,17 +877,23 @@ object LyricVideoRenderer {
         private var started = false
         private var finished = false
         private var eosQueued = false
+        private var eosSeen = false
         private var samplesFed = 0L
         private var tailSilenceFed = 0L
 
-        private var extractor: MediaExtractor? = null
-        private var decoder: MediaCodec? = null
-        private var decoderEosSeen = false
         private var verseIndex = 0
-        private var verseSamplesTarget = 0L
         private var verseSamplesFed = 0L
         private var pendingPcm: ByteArray = ByteArray(0)
         private var pendingOffset = 0
+
+        // Jalur baca berkas PCM cache.
+        private var pcmStream: java.io.FileInputStream? = null
+        private var pcmVerse = -1
+
+        // Jalur dekode langsung (ayat di luar cache disk).
+        private var decoder: MediaCodec? = null
+        private var extractor: MediaExtractor? = null
+        private var decoderEosSeen = false
         private var normalizer: PcmNormalizer? = null
         private var nullCycles = 0
 
@@ -649,10 +914,12 @@ object LyricVideoRenderer {
             this.audioTrack = track
         }
 
+        /** Menunggu format output AAC final; gagal berbatas waktu (bukan loop abadi). */
         fun awaitFormatChanged(): MediaFormat {
             formatChanged?.let { return it }
             val encoder = encoder ?: error("Encoder audio belum siap")
-            while (true) {
+            val deadline = System.nanoTime() + 30_000_000_000L
+            while (System.nanoTime() < deadline) {
                 val index = encoder.dequeueOutputBuffer(writeInfo, 10_000)
                 if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     formatChanged = encoder.outputFormat
@@ -661,6 +928,7 @@ object LyricVideoRenderer {
                     encoder.releaseOutputBuffer(index, false)
                 }
             }
+            throw LyricVideoRenderException("Encoder audio tidak merespons.")
         }
 
         private fun currentPtsUs(): Long = samplesFed * 1_000_000L / SAMPLE_RATE
@@ -668,12 +936,18 @@ object LyricVideoRenderer {
         /** Encode audio hingga mencapai pts target. */
         fun step(targetPtsUs: Long) {
             if (!started || finished) return
-            while (currentPtsUs() < targetPtsUs) {
-                if (!feedNextChunk()) return
+            while (!finished && currentPtsUs() < targetPtsUs) {
+                if (!feedNextChunk()) {
+                    // Antrean input penuh: tuang dulu outputnya agar input bebas,
+                    // lalu lanjutkan di siklus frame berikutnya.
+                    drain()
+                    return
+                }
                 drain()
             }
         }
 
+        /** @return true bila satu buffer berhasil dimasukkan ke encoder. */
         private fun feedNextChunk(): Boolean {
             if (pendingOffset >= pendingPcm.size) {
                 if (!fillNextPcm()) {
@@ -698,10 +972,11 @@ object LyricVideoRenderer {
         }
 
         private fun advanceVerse() {
+            closePcm()
             closeDecoder()
             decoderEosSeen = false
+            nullCycles = 0
             verseIndex++
-            verseSamplesTarget = 0L
             verseSamplesFed = 0L
         }
 
@@ -709,7 +984,7 @@ object LyricVideoRenderer {
         private fun fillNextPcm(): Boolean {
             while (true) {
                 // Ekor video: keheningan hingga totalUs agar durasi audio pas.
-                if (verseIndex >= spans.size) {
+                if (verseIndex >= sources.size) {
                     val totalSamples = totalUs * SAMPLE_RATE / 1_000_000L
                     val remaining = totalSamples - samplesFed - tailSilenceFed
                     if (remaining <= 0) return false
@@ -730,86 +1005,115 @@ object LyricVideoRenderer {
                     return true
                 }
 
-                if (decoder == null && !decoderEosSeen) {
-                    openVerse(verseIndex)
-                }
-
-                // Kekurangan slot diisi keheningan, lalu lanjut ayat berikutnya.
-                if (decoder == null && verseSamplesFed < verseSamplesTarget) {
-                    val fill = min(verseSamplesTarget - verseSamplesFed, 4_400L)
-                    verseSamplesFed += fill
-                    pendingPcm = ByteArray((fill * 2 * CHANNELS).toInt())
-                    pendingOffset = 0
-                    return true
-                }
-                if (decoder == null && verseSamplesFed >= verseSamplesTarget) {
+                val src = sources[verseIndex]
+                val target = src.audioUs * SAMPLE_RATE / 1_000_000L
+                val slotRemaining = target - verseSamplesFed
+                if (slotRemaining <= 0) {
                     advanceVerse()
                     continue
                 }
 
-                val chunk = decodeChunk()
-                if (chunk == null) {
-                    // Penjaga anti-macet: bila decoder tidak menghasilkan apa pun
-                    // setelah banyak siklus, lewati ayat ini dan isi keheningan.
-                    nullCycles++
-                    if (nullCycles > 2_000) {
-                        closeDecoder()
-                        decoderEosSeen = true
-                        nullCycles = 0
+                // 1) Jalur tercepat & paling andal: baca PCM cache dari disk.
+                if (src.pcmFile != null) {
+                    if (pcmVerse != verseIndex || pcmStream == null) {
+                        closePcm()
+                        pcmStream = java.io.FileInputStream(src.pcmFile)
+                        pcmVerse = verseIndex
                     }
+                    val want = min(slotRemaining, 4_400L).toInt() * 2 * CHANNELS
+                    val buf = ByteArray(want)
+                    var read = 0
+                    val stream = pcmStream!!
+                    while (read < want) {
+                        val r = stream.read(buf, read, want - read)
+                        if (r < 0) break
+                        read += r
+                    }
+                    if (read > 0) {
+                        verseSamplesFed += read / (2 * CHANNELS)
+                        pendingPcm = if (read == want) buf else buf.copyOf(read)
+                        pendingOffset = 0
+                        return true
+                    }
+                    // Berkas lebih pendek dari catatan frame (harusnya tidak terjadi):
+                    // tutup slot, lanjut ayat berikutnya.
+                    closePcm()
+                    verseSamplesFed = target
+                    advanceVerse()
                     continue
                 }
-                nullCycles = 0
-                if (chunk.isEmpty()) {
-                    continue
+
+                // 2) Ayat di luar cache disk: dekode langsung dari MP3.
+                if (src.frames > 0) {
+                    if (decoder == null && !decoderEosSeen) openVerse(verseIndex)
+                    if (decoder == null && decoderEosSeen) {
+                        advanceVerse()
+                        continue
+                    }
+                    val chunk = decodeChunk()
+                    if (chunk == null) {
+                        // Penjaga anti-macet: bila decoder tidak menghasilkan apa pun
+                        // setelah banyak siklus, lewati ayat ini dan isi keheningan.
+                        nullCycles++
+                        if (nullCycles > 2_000) {
+                            closeDecoder()
+                            decoderEosSeen = true
+                            nullCycles = 0
+                        }
+                        continue
+                    }
+                    nullCycles = 0
+                    if (chunk.isEmpty()) continue
+                    val samples = chunk.size / (2 * CHANNELS)
+                    val remaining = target - verseSamplesFed
+                    if (remaining <= 0) {
+                        advanceVerse()
+                        continue
+                    }
+                    val clamped = if (samples > remaining) {
+                        chunk.copyOf((remaining * 2 * CHANNELS).toInt())
+                    } else chunk
+                    verseSamplesFed += clamped.size / (2 * CHANNELS)
+                    pendingPcm = clamped
+                    pendingOffset = 0
+                    return true
                 }
-                val samples = chunk.size / (2 * CHANNELS)
-                val remaining = verseSamplesTarget - verseSamplesFed
-                if (remaining <= 0) {
-                    // Audio lebih panjang dari slot: potong sisa ayat ini.
-                    closeDecoder()
-                    decoderEosSeen = true
-                    verseSamplesFed = verseSamplesTarget
-                    continue
-                }
-                val clamped = if (samples > remaining) {
-                    chunk.copyOf((remaining * 2 * CHANNELS).toInt())
-                } else chunk
-                verseSamplesFed += clamped.size / (2 * CHANNELS)
-                pendingPcm = clamped
+
+                // 3) Dekode gagal sejak fase ukur: isi slot dengan keheningan.
+                val fill = min(slotRemaining, 4_400L)
+                verseSamplesFed += fill
+                pendingPcm = ByteArray((fill * 2 * CHANNELS).toInt())
                 pendingOffset = 0
                 return true
             }
         }
 
         private fun openVerse(index: Int) {
-            val span = spans[index]
-            verseSamplesTarget = span.audioUs * SAMPLE_RATE / 1_000_000L
             verseSamplesFed = 0L
             try {
-                val extractor = MediaExtractor()
-                extractor.setDataSource(files[index].absolutePath)
+                val ex = MediaExtractor()
+                ex.setDataSource(sources[index].sourceFile.absolutePath)
                 var trackIndex = -1
-                for (i in 0 until extractor.trackCount) {
-                    val format = extractor.getTrackFormat(i)
+                for (i in 0 until ex.trackCount) {
+                    val format = ex.getTrackFormat(i)
                     if (format.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
                         trackIndex = i
                         break
                     }
                 }
                 if (trackIndex < 0) {
-                    extractor.release()
+                    ex.release()
                     decoderEosSeen = true
                     return
                 }
-                extractor.selectTrack(trackIndex)
-                val format = extractor.getTrackFormat(trackIndex)
+                ex.selectTrack(trackIndex)
+                val format = ex.getTrackFormat(trackIndex)
                 val mime = format.getString(MediaFormat.KEY_MIME) ?: "audio/mpeg"
-                val decoder = MediaCodec.createDecoderByType(mime)
-                decoder.configure(format, null, null, 0)
-                decoder.start()
-                this.extractor = extractor
-                this.decoder = decoder
+                val dec = MediaCodec.createDecoderByType(mime)
+                dec.configure(format, null, null, 0)
+                dec.start()
+                extractor = ex
+                decoder = dec
                 normalizer = PcmNormalizer(
                     format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
                     format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -873,6 +1177,12 @@ object LyricVideoRenderer {
             }
         }
 
+        private fun closePcm() {
+            runCatching { pcmStream?.close() }
+            pcmStream = null
+            pcmVerse = -1
+        }
+
         private fun closeDecoder() {
             runCatching { decoder?.stop(); decoder?.release() }
             runCatching { extractor?.release() }
@@ -880,24 +1190,7 @@ object LyricVideoRenderer {
             extractor = null
         }
 
-        private fun queueEos() {
-            if (eosQueued) return
-            val encoder = encoder ?: return
-            var attempts = 0
-            while (attempts++ < 100) {
-                val inputIndex = encoder.dequeueInputBuffer(10_000)
-                if (inputIndex >= 0) {
-                    encoder.queueInputBuffer(
-                        inputIndex, 0, 0, samplesFed * 1_000_000L / SAMPLE_RATE,
-                        MediaCodec.BUFFER_FLAG_END_OF_STREAM
-                    )
-                    eosQueued = true
-                    return
-                }
-            }
-        }
-
-        /** Drain output audio dan tulis sampelnya ke muxer. */
+        /** Tuang output audio dan tulis sampelnya ke muxer. */
         fun drain(muxer: MediaMuxer? = this.muxer, track: Int = audioTrack, info: MediaCodec.BufferInfo = writeInfo) {
             val encoder = encoder ?: return
             while (true) {
@@ -917,34 +1210,67 @@ object LyricVideoRenderer {
             }
         }
 
-        fun finishAndDrain(muxer: MediaMuxer, track: Int, info: MediaCodec.BufferInfo) {
-            while (!finished) {
-                if (!feedNextChunk()) break
+        /**
+         * Penutup jalur audio: habiskan sisa pakan, antrekan EOS sampai benar-benar
+         * masuk, lalu tuang output sampai EOS tercetak ke muxer.
+         *
+         * @return true bila EOS audio tercetak ke muxer (syarat video dianggap utuh).
+         */
+        fun finishAndDrain(muxer: MediaMuxer, track: Int, info: MediaCodec.BufferInfo): Boolean {
+            val deadline = System.nanoTime() + 40_000_000_000L
+
+            // 1) Masukkan sisa seluruh audio ke encoder (drain menopang antrean).
+            while (!finished && System.nanoTime() < deadline) {
+                feedNextChunk()
+                drain(muxer, track, info)
             }
-            queueEos()
-            var attempts = 0
-            while (attempts++ < 600) {
-                val index = encoder?.dequeueOutputBuffer(info, 10_000) ?: return
+
+            // 2) Antrekan EOS input — ulang dengan drain di antaranya sampai masuk.
+            while (!eosQueued && System.nanoTime() < deadline) {
+                val encoder = encoder ?: break
+                val inputIndex = encoder.dequeueInputBuffer(25_000)
+                if (inputIndex >= 0) {
+                    encoder.queueInputBuffer(
+                        inputIndex, 0, 0, samplesFed * 1_000_000L / SAMPLE_RATE,
+                        MediaCodec.BUFFER_FLAG_END_OF_STREAM
+                    )
+                    eosQueued = true
+                } else {
+                    drain(muxer, track, info)
+                }
+            }
+            if (!eosQueued) return eosSeen
+
+            // 3) Tuang semua sisa output sampai flag EOS muncul.
+            while (System.nanoTime() < deadline) {
+                val encoder = encoder ?: return eosSeen
+                val index = encoder.dequeueOutputBuffer(info, 10_000)
                 when {
                     index == MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
                     index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> Unit
                     index >= 0 -> {
                         if (info.size > 0 && track >= 0) {
-                            val buffer = encoder?.getOutputBuffer(index)
+                            val buffer = encoder.getOutputBuffer(index)
                             if (buffer != null) muxer.writeSampleData(track, buffer, info)
                         }
-                        encoder?.releaseOutputBuffer(index, false)
-                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+                        encoder.releaseOutputBuffer(index, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                            eosSeen = true
+                            return true
+                        }
                     }
-                    else -> return
+                    else -> return eosSeen
                 }
             }
+            return eosSeen
         }
 
         fun release() {
+            closePcm()
             closeDecoder()
         }
     }
+
 
     /**
      * Resampler linier + penyesuaian channel. Menyimpan status antar potongan
@@ -1044,7 +1370,7 @@ object LyricVideoRenderer {
      * halus, mock tampilan aplikasi Huvana ber-scroll parallax, pola geometri
      * islami yang drift, sinar cahaya berputar pelan, partikel debu emas yang
      * berkelip, glow yang "bernapas", dan vignette sinematik. Watermark
-     * "barz-developer" digambar sebagai teks transparan miring (tanpa kotak).
+     * "barz-developer" kecil transparan di sudut kiri atas (tidak menutupi lirik).
      */
     private class FrameDrawer(
         context: Context,
@@ -1154,14 +1480,14 @@ object LyricVideoRenderer {
         }
         private val brandDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
 
-        /** Watermark tengah: teks transparan besar, TANPA kotak/latar. */
+        /** Watermark sudut: teks kecil transparan, elegan, tidak menutupi konten. */
         private val watermarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_IVORY
-            alpha = 26
-            textSize = 112f
+            alpha = 120
+            textSize = 30f
             typeface = sans
-            letterSpacing = 0.30f
-            textAlign = Paint.Align.CENTER
+            letterSpacing = 0.10f
+            textAlign = Paint.Align.LEFT
         }
 
         private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1355,10 +1681,8 @@ object LyricVideoRenderer {
             // L5: partikel debu emas.
             drawParticles(canvas, tSec)
 
-            // L6: watermark tengah — teks transparan miring, tanpa kotak.
-            drawWatermark(canvas, tSec)
-
-            // L7: isi adegan (intro / ayat / outro).
+            // L6: adegan (intro / ayat / outro) — watermark dipindah ke chrome
+            // agar tetap jelas di atas lapisan panggung.
             val outroStartUs = spans.last().endUs
             when {
                 tUs < INTRO_US -> drawIntro(canvas, tUs)
@@ -1561,7 +1885,8 @@ object LyricVideoRenderer {
         // ------------------------------------------------------------------
 
         private fun drawChrome(canvas: Canvas, tUs: Long) {
-            // Brand kecil sudut kanan atas.
+            // Watermark kecil sudut kiri atas + brand kecil sudut kanan atas.
+            drawWatermark(canvas, tUs / 1_000_000f)
             canvas.drawText(BRAND_TEXT, WIDTH - 46f, 110f, brandPaint)
             canvas.drawCircle(
                 WIDTH - 46f - brandPaint.measureText(BRAND_TEXT) - 26f, 99f, 9f, brandDotPaint
@@ -1644,13 +1969,10 @@ object LyricVideoRenderer {
         }
 
         private fun drawWatermark(canvas: Canvas, tSec: Float) {
-            canvas.save()
-            canvas.translate(WIDTH * 0.5f, HEIGHT * 0.47f)
-            canvas.rotate(-11f)
-            val drift = kotlin.math.sin(tSec * 0.16f) * 38f
-            watermarkPaint.alpha = (24 + 5 * kotlin.math.sin(tSec * 0.42f)).toInt().coerceIn(18, 32)
-            canvas.drawText(WATERMARK_TEXT.uppercase(Locale.ROOT), drift, 0f, watermarkPaint)
-            canvas.restore()
+            // Watermark kecil & elegan di sudut kiri atas — satu baris dengan brand
+            // "Huvana" di sudut kanan atas. Tidak menutupi lirik atau konten.
+            watermarkPaint.alpha = (112 + 16 * kotlin.math.sin(tSec * 0.5f)).toInt().coerceIn(96, 140)
+            canvas.drawText(WATERMARK_TEXT, 46f, 110f, watermarkPaint)
         }
 
         private fun drawCornerOrnaments(canvas: Canvas) {
