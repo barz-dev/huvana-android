@@ -1584,6 +1584,28 @@ object LyricVideoRenderer {
             textAlign = Paint.Align.LEFT
         }
 
+        private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            alpha = 215
+            textSize = 31f
+            typeface = sans
+            textAlign = Paint.Align.CENTER
+            letterSpacing = 0.05f
+        }
+        private val creditPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            alpha = 152
+            textSize = 27f
+            typeface = sans
+            textAlign = Paint.Align.CENTER
+        }
+        private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_IVORY
+            alpha = 42
+        }
+        private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_AMBER }
+        private val glowHeadPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
         private val ornamentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_AMBER
             alpha = 200
