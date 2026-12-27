@@ -270,9 +270,9 @@ fun FeatureCatalogScreen(
 
     val q = query.trim()
     val focusManager = LocalFocusManager.current
-    val visible = remember(q) {
+    val visible: Map<CatalogCategory, List<String>> = remember(q) {
         if (q.isEmpty()) {
-            catalogCategories
+            catalogCategories.associateWith { it.features }
         } else {
             catalogCategories.mapNotNull { cat ->
                 val feats = cat.features.filter {
