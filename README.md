@@ -19,7 +19,7 @@ Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangk
 - **Navigasi baru**: dock kaca 5 tombol — Beranda, Cari, Studio, Ibadah, Menu — mengambang di semua layar utama, status tab aktif tersinkron, dan state tiap tab tersimpan (pop, kembali, lanjut seperti semula)
 - **Ibadah Harian (baru)**: satu pusat untuk salat & kiblat, tasbih, khatam, hafalan, kalender Islam, koleksi islami, Jumat, dan tajwid — plus checklist amalan harian di bagian atas
 - **Tasbih Digital (baru)**: penghitung dzikir dengan getar, 5 lafaz dzikir pilihan (Subhanallah, Alhamdulillah, Allahuakbar, Astaghfirullah, Laa ilaaha illallah), target 33/99/100/1000, cincin progres, dan statistik total sepanjang waktu
-- **Jelajah Fitur (baru)**: peta lengkap 470+ fitur Huvana dalam 20 kategori yang bisa dicari + daftar Huvana Core Identity — semua konten keagamaan selalu menampilkan sumber yang dapat diverifikasi
+- **Jelajah Fitur (baru)**: peta lengkap 378 fitur Huvana dalam 20 kategori yang bisa dicari + daftar Huvana Core Identity — semua konten keagamaan selalu menampilkan sumber yang dapat diverifikasi
 - **Verse Studio**: Video Lirik kini hadir sebagai "Verse Studio" — studio pembuatan video ayat ala lirik Spotify
 - 5 ikon Material baru (rumah, bulan sabit, kisi, tasbih, masjid) dan halaman beranda yang lebih rapi
 

@@ -74,7 +74,7 @@ fun HuvanaMenuSheet(
 
     val groups = listOf(
         "Jelajah" to listOf(
-            MenuEntry("Jelajah Fitur", "600+ fitur dalam satu peta", R.drawable.ic_grid, actions.openCatalog),
+            MenuEntry("Jelajah Fitur", "378 fitur dalam satu peta", R.drawable.ic_grid, actions.openCatalog),
             MenuEntry("Juz", "30 juz Al-Qur'an", R.drawable.ic_layers, actions.openJuz),
             MenuEntry("Halaman mushaf", "604 halaman", R.drawable.ic_book_open, actions.openPages),
             MenuEntry("Navigasi", "Hizb, rub, manzil", R.drawable.ic_navigation, actions.openNavigation)
