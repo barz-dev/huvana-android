@@ -133,6 +133,18 @@ class AppPreferences(context: Context) {
     var worshipLog by mutableStateOf(readWorshipLog())
         private set
 
+    var tasbihCount by mutableIntStateOf(prefs.getInt(KEY_TASBIH_COUNT, 0))
+        private set
+
+    var tasbihTotal by mutableIntStateOf(prefs.getInt(KEY_TASBIH_TOTAL, 0))
+        private set
+
+    var tasbihTarget by mutableIntStateOf(prefs.getInt(KEY_TASBIH_TARGET, 33))
+        private set
+
+    var tasbihDhikrId by mutableStateOf(prefs.getString(KEY_TASBIH_DHIKR, "subhanallah") ?: "subhanallah")
+        private set
+
     var reminderEnabled by mutableStateOf(prefs.getBoolean(KEY_REMINDER_ENABLED, false))
         private set
 
@@ -825,6 +837,34 @@ class AppPreferences(context: Context) {
         prefs.edit().putString(KEY_WORSHIP_LOG, obj.toString()).apply()
     }
 
+    fun bumpTasbih() {
+        tasbihCount += 1
+        tasbihTotal += 1
+        prefs.edit()
+            .putInt(KEY_TASBIH_COUNT, tasbihCount)
+            .putInt(KEY_TASBIH_TOTAL, tasbihTotal)
+            .apply()
+        if (tasbihCount >= tasbihTarget) {
+            tasbihCount = 0
+            prefs.edit().putInt(KEY_TASBIH_COUNT, 0).apply()
+        }
+    }
+
+    fun resetTasbih() {
+        tasbihCount = 0
+        prefs.edit().putInt(KEY_TASBIH_COUNT, 0).apply()
+    }
+
+    fun updateTasbihTarget(target: Int) {
+        tasbihTarget = target.coerceIn(11, 10000)
+        prefs.edit().putInt(KEY_TASBIH_TARGET, tasbihTarget).apply()
+    }
+
+    fun updateTasbihDhikr(id: String) {
+        tasbihDhikrId = id
+        prefs.edit().putString(KEY_TASBIH_DHIKR, id).apply()
+    }
+
     private fun readWorshipLog(): Map<String, Set<String>> {
         val raw = prefs.getString(KEY_WORSHIP_LOG, null) ?: return emptyMap()
         return try {
@@ -1102,6 +1142,10 @@ class AppPreferences(context: Context) {
         const val KEY_ADHAN_ENABLED = "adhan_enabled"
         const val KEY_FAJR_ADHAN_ENABLED = "fajr_adhan_enabled"
         const val KEY_WORSHIP_LOG = "worship_log"
+        const val KEY_TASBIH_COUNT = "tasbih_count"
+        const val KEY_TASBIH_TOTAL = "tasbih_total"
+        const val KEY_TASBIH_TARGET = "tasbih_target"
+        const val KEY_TASBIH_DHIKR = "tasbih_dhikr"
         const val KHATAM_TOTAL_VERSES = 6236
         const val KEY_REMINDER_ENABLED = "reminder_enabled"
         const val KEY_REMINDER_HOUR = "reminder_hour"

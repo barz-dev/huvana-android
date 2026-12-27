@@ -81,26 +81,21 @@ jobs:
           printf '%s\n' \
             "**Unduh:** [Huvana-v${VERSION}-android.apk](../../releases/download/${TAG}/Huvana-v${VERSION}-android.apk)" \
             "" \
-            "**Perbaikan utama — video tidak lagi beku hanya bersuara:**" \
-            "- Akar masalah ditemukan: stempel waktu frame video dikirim dalam microdetik padahal sistem menuntut nanodetik — seluruh ribuan frame termuat dalam ±60 ms sehingga gambar tampak beku di satu frame padahal audio jalan utuh" \
-            "- Sekarang setiap frame diberi stempel waktu nanodetik yang benar; gambar bergerak penuh sepanjang audio" \
+            "**Pembaruan besar UI & navigasi:**" \
+            "- Dock navigasi baru 5 tombol kaca: Beranda, Cari, Studio, Ibadah, Menu — mengambang di semua layar utama dengan status tab aktif dan state tiap tab yang tersimpan" \
+            "- Menu lengkap kini satu lembar kaca dengan seksi baru: Jelajah, Ibadah, Belajar & studio, Simpanan" \
+            "- 5 ikon baru bergaya Material: rumah, bulan sabit, kisi, tasbih, masjid" \
             "" \
-            "**Tampilan video baru — persis fitur Mode Lirik (ala rekam layar):**" \
-            "- Header judul surah + nama Arab + qari, seperti layar lirik aplikasi" \
-            "- Daftar ayat bergulir otomatis ayat-per-ayat mengikuti audio dari awal sampai akhir: ayat aktif besar & terang dengan animasi pop masuk, ayat lain redup, terjemahan + label Ayat N di bawah ayat aktif" \
-            "- Panel pemutar di bawah: visualizer bar mengikuti intensitas bacaan nyata (RMS dari audio), slider progres, waktu berjalan/total, tombol prev/putar/next" \
-            "- Latar tetap hidup (gradien drift, pola geometri islami, sinar, partikel emas, glow bernapas) tanpa mengganggu keterbacaan lirik" \
+            "**Fitur baru:**" \
+            "- Ibadah Harian — satu pusat rutinitas: salat & kiblat, tasbih, khatam, hafalan, kalender Islam, koleksi islami, hari Jumat, tajwid + checklist amalan harian" \
+            "- Tasbih Digital — penghitung dzikir dengan getar, 5 lafaz dzikir (Subhanallah, Alhamdulillah, Allahuakbar, Astaghfirullah, Laa ilaaha illallah), target 33/99/100/1000, cincin progres, statistik total" \
+            "- Jelajah Fitur — peta lengkap 470+ fitur dalam 20 kategori yang bisa dicari + daftar Huvana Core Identity" \
+            "- Verse Studio — Video Lirik kini hadir sebagai studio pembuatan video ayat ala lirik Spotify" \
             "" \
-            "**Api Semangat 3D:**" \
-            "- Lebih besar, badan api bergradien vertikal, inti radial memancar, kilau specular, halo ganda" \
-            "- Saat kartu Ritme Tilawah ditekan, api menyala-naik membesar dengan pegas — tidak flat lagi" \
-            "" \
-            "**Fitur tambahan di Mode Lirik:**" \
-            "- Tombol salin ayat aktif (Arab + terjemahan + lokasi) langsung ke papan klip" \
-            "- Tombol buat Video Lirik langsung dari pemutar (surah & qari yang sedang diputar)" \
-            "" \
-            "- Pembaruan dapat dipasang langsung dari aplikasi (Pengaturan → Periksa pembaruan)" \
-            "- APK ditandatangani kunci rilis stabil Huvana — pembaruan tidak bentrok" \
+            "**Tetap dijaga:**" \
+            "- Video lirik ala rekaman layar Mode Lirik, visualizer RMS, Api Semangat 3D dari v0.6.0 tetap utuh" \
+            "- Semua konten keagamaan (ayat, hadis, tafsir) selalu menyertakan sumber yang dapat diverifikasi — Huvana tidak pernah membuat ayat atau hadis" \
+            "- APK ditandatangani kunci rilis stabil — pembaruan tidak bentrok dengan versi sebelumnya" \
             > "$NOTES_FILE"
           if gh release view "$TAG" --repo barz-dev/Huvana > /dev/null 2>&1; then
             gh release upload "$TAG" dist/* --repo barz-dev/Huvana --clobber

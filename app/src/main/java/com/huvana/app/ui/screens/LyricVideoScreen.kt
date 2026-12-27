@@ -262,12 +262,12 @@ fun LyricVideoScreen(
                     Spacer(Modifier.width(6.dp))
                     Column {
                         Text(
-                            "Video Lirik",
+                            "Verse Studio",
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.onBackground
                         )
                         Text(
-                            "Murottal + teks ayat jadi video siap dibagikan",
+                            "Video lirik murottal + teks ayat siap dibagikan",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )

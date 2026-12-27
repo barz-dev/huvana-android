@@ -10,27 +10,34 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.huvana.app.R
 import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.AppUpdateInfo
 import com.huvana.app.data.SurahAudioPlayer
@@ -50,11 +57,18 @@ import com.huvana.app.ui.screens.IslamicContentScreen
 import com.huvana.app.ui.screens.QuranNavigationScreen
 import com.huvana.app.ui.screens.TajweedGuideScreen
 import com.huvana.app.ui.screens.AudioDownloadsScreen
+import com.huvana.app.ui.screens.FeatureCatalogScreen
+import com.huvana.app.ui.screens.HuvanaMenuActions
+import com.huvana.app.ui.screens.HuvanaMenuSheet
+import com.huvana.app.ui.screens.IbadahScreen
+import com.huvana.app.ui.screens.TasbihScreen
 import com.huvana.app.ui.screens.IslamicCalendarScreen
 import com.huvana.app.ui.screens.LyricVideoScreen
 import com.huvana.app.ui.screens.FridayScreen
 import com.huvana.app.ui.screens.KhatamScreen
 import com.huvana.app.ui.screens.PrayerScreen
+import com.huvana.app.ui.components.GlassBottomDock
+import com.huvana.app.ui.components.GlassDockItem
 import com.huvana.app.ui.components.HuvanaBackdrop
 import com.huvana.app.ui.theme.HuvanaStyleOf
 import com.huvana.app.ui.theme.HuvanaTheme
@@ -144,7 +158,43 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
             })
         } else {
         var showSettings by rememberSaveable { mutableStateOf(false) }
+        var menuOpen by rememberSaveable { mutableStateOf(false) }
         val navController = rememberNavController()
+        val navBackStackEntry by navController.currentBackStackEntryAsState()
+        val currentRoute = navBackStackEntry?.destination?.route
+
+        val navigateTab: (String) -> Unit = { route ->
+            if (currentRoute != route) {
+                navController.navigate(route) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+        }
+
+        val menuActions = HuvanaMenuActions(
+            openSearch = { navController.navigate("search") { launchSingleTop = true } },
+            openCatalog = { navController.navigate("feature-catalog") { launchSingleTop = true } },
+            openJuz = { navController.navigate("juz") { launchSingleTop = true } },
+            openPages = { navController.navigate("pages") { launchSingleTop = true } },
+            openNavigation = { navController.navigate("quran-navigation") { launchSingleTop = true } },
+            openIbadah = { navController.navigate("ibadah") { launchSingleTop = true } },
+            openPrayer = { navController.navigate("prayer") { launchSingleTop = true } },
+            openTasbih = { navController.navigate("tasbih") { launchSingleTop = true } },
+            openKhatam = { navController.navigate("khatam") { launchSingleTop = true } },
+            openMemorization = { navController.navigate("memorization") { launchSingleTop = true } },
+            openContent = { navController.navigate("islamic-content") { launchSingleTop = true } },
+            openCalendar = { navController.navigate("islamic-calendar") { launchSingleTop = true } },
+            openFriday = { navController.navigate("friday") { launchSingleTop = true } },
+            openLyricVideo = { navController.navigate("lyric-video") { launchSingleTop = true } },
+            openAudioDownloads = { navController.navigate("audio-downloads") { launchSingleTop = true } },
+            openTajweed = { navController.navigate("tajweed-guide") { launchSingleTop = true } },
+            openBookmarks = { navController.navigate("bookmarks") { launchSingleTop = true } },
+            openNotes = { navController.navigate("notes") { launchSingleTop = true } },
+            openProgress = { navController.navigate("progress") { launchSingleTop = true } },
+            openSettings = { showSettings = true }
+        )
 
         // Widget meminta membuka rute tertentu (mis. lanjut baca / jadwal salat).
         LaunchedEffect(navRequestKey) {
@@ -167,6 +217,7 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
             slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 22 }
 
         HuvanaBackdrop {
+            Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
                 startDestination = "home",
@@ -197,9 +248,26 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                         onOpenFriday = { navController.navigate("friday") },
                         onOpenPrayer = { navController.navigate("prayer") },
                         onOpenKhatam = { navController.navigate("khatam") },
-                        onOpenSettings = { showSettings = true }
+                        onOpenSettings = { showSettings = true },
+                        onOpenCatalog = { navController.navigate("feature-catalog") }
                     )
                 }
+                composable("ibadah") {
+                    IbadahScreen(
+                        prefs = prefs,
+                        onBack = { navController.popBackStack() },
+                        onOpenPrayer = { navController.navigate("prayer") { launchSingleTop = true } },
+                        onOpenTasbih = { navController.navigate("tasbih") { launchSingleTop = true } },
+                        onOpenKhatam = { navController.navigate("khatam") { launchSingleTop = true } },
+                        onOpenMemorization = { navController.navigate("memorization") { launchSingleTop = true } },
+                        onOpenCalendar = { navController.navigate("islamic-calendar") { launchSingleTop = true } },
+                        onOpenContent = { navController.navigate("islamic-content") { launchSingleTop = true } },
+                        onOpenFriday = { navController.navigate("friday") { launchSingleTop = true } },
+                        onOpenTajweed = { navController.navigate("tajweed-guide") { launchSingleTop = true } }
+                    )
+                }
+                composable("tasbih") { TasbihScreen(prefs) { navController.popBackStack() } }
+                composable("feature-catalog") { FeatureCatalogScreen { navController.popBackStack() } }
                 composable("search") {
                     SearchScreen(
                         onBack = { navController.popBackStack() },
@@ -316,6 +384,29 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                     )
                 }
             }
+
+            // Dock navigasi global — mengambang di atas konten pada rute utama.
+            val dockRoutes = setOf("home", "search", "ibadah", "tasbih", "feature-catalog")
+            if (currentRoute in dockRoutes) {
+                GlassBottomDock(
+                    items = listOf(
+                        GlassDockItem(R.drawable.ic_home, "Beranda", selected = currentRoute == "home") { navigateTab("home") },
+                        GlassDockItem(R.drawable.ic_search, "Cari", selected = currentRoute == "search") { navigateTab("search") },
+                        GlassDockItem(R.drawable.ic_video, "Studio", selected = currentRoute?.startsWith("lyric-video") == true) { navigateTab("lyric-video") },
+                        GlassDockItem(R.drawable.ic_moon, "Ibadah", selected = currentRoute == "ibadah") { navigateTab("ibadah") },
+                        GlassDockItem(R.drawable.ic_menu, "Menu", selected = false) { menuOpen = true }
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 18.dp, vertical = 12.dp)
+                )
+            }
+            }
+        }
+
+        if (menuOpen) {
+            HuvanaMenuSheet(actions = menuActions, onDismiss = { menuOpen = false })
         }
 
         if (showSettings) {
