@@ -40,6 +40,7 @@ object NotificationCenter {
     const val EVENT_CHANNEL_ID = "huvana_islamic_events_v2"
     const val DOWNLOAD_CHANNEL_ID = "huvana_audio_downloads"
     const val PRAYER_CHANNEL_ID = "huvana_prayer_adhan_v1"
+    const val ADHAN_ALARM_CHANNEL_ID = "huvana_adhan_alarm_v1"
     const val PRAYER_REMINDER_CHANNEL_ID = "huvana_prayer_reminders_v2"
     const val MISS_YOU_CHANNEL_ID = "huvana_miss_you_v2"
     const val RESULT_CHANNEL_ID = "huvana_results_v1"
@@ -99,6 +100,17 @@ object NotificationCenter {
                         description = "Suara adzan saat waktu salat masuk"
                         setSound(adhanSound(context), adhanAudioAttributes())
                         enableVibration(true)
+                    },
+                // Kanal alarm layar penuh: SENYAP karena suara adzan diputar
+                // oleh AdhanAlarmActivity lewat stream alarm (lebih panjang,
+                // ikut volume alarm, dan tetap berbunyi di layar kunci).
+                NotificationChannel(ADHAN_ALARM_CHANNEL_ID, "Alarm Adzan Layar Penuh", NotificationManager.IMPORTANCE_HIGH)
+                    .apply {
+                        description = "Alarm adzan tampil penuh di layar kunci — geser ke atas untuk mematikan"
+                        setSound(null, null)
+                        enableVibration(true)
+                        enableLights(true)
+                        lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                     },
                 NotificationChannel(
                     PRAYER_REMINDER_CHANNEL_ID,
@@ -280,6 +292,9 @@ object NotificationCenter {
         val prefs = AppPreferences(context.applicationContext)
         if (minutesBefore == 0 && (!prefs.adhanEnabled ||
             (prayer == Prayer.FAJR && !prefs.fajrAdhanEnabled))) return false
+        if (minutesBefore == 0 && prefs.adhanAlarmEnabled && canUseFullScreenIntent(context)) {
+            return notifyAdhanAlarm(context, prayer, timeLabel, cityName)
+        }
         val channelId = if (minutesBefore > 0) PRAYER_REMINDER_CHANNEL_ID else PRAYER_CHANNEL_ID
         if (access(context, channelId) != NotificationAccess.GRANTED) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -313,6 +328,68 @@ object NotificationCenter {
             .build()
         return runCatching {
             NotificationManagerCompat.from(context).notify(44_000 + prayer.ordinal, notification)
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Apakah aplikasi boleh menembakkan full-screen intent (Android 14+). */
+    fun canUseFullScreenIntent(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return runCatching { manager.canUseFullScreenIntent() }.getOrDefault(false)
+    }
+
+    fun openFullScreenIntentSettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+                        .setData(android.net.Uri.parse("package:${context.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
+    /**
+     * Alarm adzan layar penuh: notifikasi membawa full-screen intent yang
+     * langsung membuka AdhanAlarmActivity di atas layar kunci. Saat layar
+     * terbuka dan tidak terkunci, muncul sebagai heads-up biasa.
+     */
+    private fun notifyAdhanAlarm(
+        context: Context,
+        prayer: Prayer,
+        timeLabel: String,
+        cityName: String
+    ): Boolean {
+        if (access(context, ADHAN_ALARM_CHANNEL_ID) != NotificationAccess.GRANTED) return false
+        val alarmIntent = Intent(context, AdhanAlarmActivity::class.java).apply {
+            putExtra(AdhanAlarmActivity.EXTRA_PRAYER_LABEL, prayer.label)
+            putExtra(AdhanAlarmActivity.EXTRA_CITY, cityName)
+            putExtra(AdhanAlarmActivity.EXTRA_TIME_LABEL, timeLabel)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val fullScreen = PendingIntent.getActivity(
+            context,
+            44_500 + prayer.ordinal,
+            alarmIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val title = "Waktu ${prayer.label} telah masuk"
+        val text = "$cityName · ${prayer.label} pukul $timeLabel. Alarm adzan berbunyi — geser ke atas untuk mematikan."
+        val notification = NotificationCompat.Builder(context, ADHAN_ALARM_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_huvana)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setFullScreenIntent(fullScreen, true)
+            .setOngoing(true)
+            .setContentIntent(fullScreen)
+            .build()
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(44_500 + prayer.ordinal, notification)
             true
         }.getOrDefault(false)
     }

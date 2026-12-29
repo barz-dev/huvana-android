@@ -55,7 +55,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.huvana.app.R
 import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.IslamicContentRepository
+import com.huvana.app.data.TasbihSoundPlayer
 import com.huvana.app.model.AsmaName
 import com.huvana.app.model.HadithItem
 import com.huvana.app.model.IslamicContentItem
@@ -422,6 +425,8 @@ private fun DuaSheet(
     var count by remember(item.id) { mutableIntStateOf(0) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = MaterialTheme.colorScheme
+    val counterContext = LocalContext.current
+    val counterHaptics = LocalHapticFeedback.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -477,7 +482,14 @@ private fun DuaSheet(
             )
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = { count = (count + 1).coerceAtMost(item.repeat) },
+                onClick = {
+                    val counterPrefs = AppPreferences(counterContext)
+                    if (counterPrefs.tasbihVibrate) {
+                        counterHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                    TasbihSoundPlayer.play(counterContext, counterPrefs.tasbihSound)
+                    count = (count + 1).coerceAtMost(item.repeat)
+                },
                 enabled = count < item.repeat,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = CircleShape

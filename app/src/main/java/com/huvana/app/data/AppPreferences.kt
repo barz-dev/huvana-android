@@ -130,6 +130,10 @@ class AppPreferences(context: Context) {
     var fajrAdhanEnabled by mutableStateOf(prefs.getBoolean(KEY_FAJR_ADHAN_ENABLED, true))
         private set
 
+    /** Pengalaman alarm adzan layar penuh (di atas layar kunci). */
+    var adhanAlarmEnabled by mutableStateOf(prefs.getBoolean(KEY_ADHAN_ALARM_ENABLED, true))
+        private set
+
     var worshipLog by mutableStateOf(readWorshipLog())
         private set
 
@@ -143,6 +147,23 @@ class AppPreferences(context: Context) {
         private set
 
     var tasbihDhikrId by mutableStateOf(prefs.getString(KEY_TASBIH_DHIKR, "subhanallah") ?: "subhanallah")
+        private set
+
+    var tasbihSound by mutableStateOf(prefs.getString(KEY_TASBIH_SOUND, "kling") ?: "kling")
+        private set
+
+    var tasbihVibrate by mutableStateOf(prefs.getBoolean(KEY_TASBIH_VIBRATE, true))
+        private set
+
+    /** Gaya navigasi bawah: SLIDING / EXPANDING / DOT / NOTCH / FLOATING */
+    var navStyle by mutableStateOf(prefs.getString(KEY_NAV_STYLE, "SLIDING") ?: "SLIDING")
+        private set
+
+    var navHideOnScroll by mutableStateOf(prefs.getBoolean(KEY_NAV_HIDE_ON_SCROLL, false))
+        private set
+
+    /** Sudah memilih gaya visual saat pertama kali buka aplikasi. */
+    var stylePickerDone by mutableStateOf(prefs.getBoolean(KEY_STYLE_PICKER_DONE, false))
         private set
 
     var reminderEnabled by mutableStateOf(prefs.getBoolean(KEY_REMINDER_ENABLED, false))
@@ -438,6 +459,11 @@ class AppPreferences(context: Context) {
         fajrAdhanEnabled = fajrEnabled
         prefs.edit().putBoolean(KEY_ADHAN_ENABLED, enabled)
             .putBoolean(KEY_FAJR_ADHAN_ENABLED, fajrEnabled).apply()
+    }
+
+    fun updateAdhanAlarmEnabled(enabled: Boolean) {
+        adhanAlarmEnabled = enabled
+        prefs.edit().putBoolean(KEY_ADHAN_ALARM_ENABLED, enabled).apply()
     }
 
     fun isWorshipDone(id: String, date: String = todayKey()): Boolean =
@@ -865,6 +891,36 @@ class AppPreferences(context: Context) {
         prefs.edit().putString(KEY_TASBIH_DHIKR, id).apply()
     }
 
+    fun updateTasbihSound(key: String) {
+        tasbihSound = key
+        prefs.edit().putString(KEY_TASBIH_SOUND, key).apply()
+    }
+
+    fun updateTasbihVibrate(enabled: Boolean) {
+        tasbihVibrate = enabled
+        prefs.edit().putBoolean(KEY_TASBIH_VIBRATE, enabled).apply()
+    }
+
+    fun updateNavStyle(style: String) {
+        navStyle = style
+        prefs.edit().putString(KEY_NAV_STYLE, style).apply()
+    }
+
+    fun updateNavHideOnScroll(hide: Boolean) {
+        navHideOnScroll = hide
+        prefs.edit().putBoolean(KEY_NAV_HIDE_ON_SCROLL, hide).apply()
+    }
+
+    fun markStylePickerDone() {
+        stylePickerDone = true
+        prefs.edit().putBoolean(KEY_STYLE_PICKER_DONE, true).apply()
+    }
+
+    fun resetStylePicker() {
+        stylePickerDone = false
+        prefs.edit().putBoolean(KEY_STYLE_PICKER_DONE, false).apply()
+    }
+
     private fun readWorshipLog(): Map<String, Set<String>> {
         val raw = prefs.getString(KEY_WORSHIP_LOG, null) ?: return emptyMap()
         return try {
@@ -1141,11 +1197,17 @@ class AppPreferences(context: Context) {
         const val KEY_PRAYER_ENABLED = "prayer_enabled_ids"
         const val KEY_ADHAN_ENABLED = "adhan_enabled"
         const val KEY_FAJR_ADHAN_ENABLED = "fajr_adhan_enabled"
+        const val KEY_ADHAN_ALARM_ENABLED = "adhan_alarm_enabled"
         const val KEY_WORSHIP_LOG = "worship_log"
         const val KEY_TASBIH_COUNT = "tasbih_count"
         const val KEY_TASBIH_TOTAL = "tasbih_total"
         const val KEY_TASBIH_TARGET = "tasbih_target"
         const val KEY_TASBIH_DHIKR = "tasbih_dhikr"
+        const val KEY_TASBIH_SOUND = "tasbih_sound"
+        const val KEY_TASBIH_VIBRATE = "tasbih_vibrate"
+        const val KEY_NAV_STYLE = "nav_style"
+        const val KEY_NAV_HIDE_ON_SCROLL = "nav_hide_on_scroll"
+        const val KEY_STYLE_PICKER_DONE = "style_picker_done"
         const val KHATAM_TOTAL_VERSES = 6236
         const val KEY_REMINDER_ENABLED = "reminder_enabled"
         const val KEY_REMINDER_HOUR = "reminder_hour"

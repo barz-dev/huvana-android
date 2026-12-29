@@ -36,6 +36,38 @@ private fun trimForWidget(text: String, max: Int): String {
     return (if (lastSpace > max / 2) cut.take(lastSpace) else cut) + "..."
 }
 
+/**
+ * Terapkan palet gaya visual ke layout generik (dipakai 6 widget kecil).
+ */
+private fun applyGenericPalette(context: Context, views: RemoteViews) {
+    val palette = WidgetPalette.paletteFor(context)
+    views.setInt(R.id.widget_generic_root, "setBackgroundResource", palette.bgRes)
+    views.setTextColor(R.id.widget_generic_title, palette.text)
+    views.setTextColor(R.id.widget_generic_chronometer, palette.text)
+    views.setTextColor(R.id.widget_generic_label, palette.muted)
+    views.setTextColor(R.id.widget_generic_subtitle, palette.muted)
+    views.setTextColor(R.id.widget_generic_footer, palette.muted)
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        views.setColorStateList(
+            R.id.widget_generic_root,
+            "setBackgroundTintList",
+            android.content.res.ColorStateList.valueOf(palette.surface)
+        )
+        runCatching {
+            views.setColorStateList(
+                R.id.widget_generic_progress,
+                "setProgressTintList",
+                android.content.res.ColorStateList.valueOf(palette.accent)
+            )
+            views.setColorStateList(
+                R.id.widget_generic_progress,
+                "setProgressBackgroundTintList",
+                android.content.res.ColorStateList.valueOf(palette.divider)
+            )
+        }
+    }
+}
+
 /** 1. Waktu salat berikutnya + hitung mundur hidup. */
 class WidgetWaktuSholat : HuvanaBaseWidget() {
 
@@ -50,6 +82,7 @@ class WidgetWaktuSholat : HuvanaBaseWidget() {
     override fun buildViews(context: Context): RemoteViews {
         val prefs = AppPreferences(context)
         val views = RemoteViews(context.packageName, R.layout.huvana_widget_generic)
+        applyGenericPalette(context, views)
         val now = System.currentTimeMillis()
         val city = PrayerCities.byId(prefs.prayerCityId)
         val method = runCatching { PrayerMethod.valueOf(prefs.prayerMethod) }
@@ -152,6 +185,7 @@ class WidgetHijriah : HuvanaBaseWidget() {
     override fun buildViews(context: Context): RemoteViews {
         val prefs = AppPreferences(context)
         val views = RemoteViews(context.packageName, R.layout.huvana_widget_generic)
+        applyGenericPalette(context, views)
         val locale = Locale.forLanguageTag("id-ID")
         val gregorian = java.text.SimpleDateFormat("EEEE, d MMMM yyyy", locale)
             .format(java.util.Date())
@@ -182,6 +216,7 @@ class WidgetLanjutBaca : HuvanaBaseWidget() {
     override fun buildViews(context: Context): RemoteViews {
         val prefs = AppPreferences(context)
         val views = RemoteViews(context.packageName, R.layout.huvana_widget_generic)
+        applyGenericPalette(context, views)
         val last = prefs.lastRead
         views.setTextViewText(R.id.widget_generic_label, context.getString(R.string.widget_lanjut_label))
         if (last != null) {
@@ -229,6 +264,7 @@ class WidgetLanjutBaca : HuvanaBaseWidget() {
 class WidgetAyatHariIni : HuvanaBaseWidget() {
     override fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.huvana_widget_generic)
+        applyGenericPalette(context, views)
         val ayah = runCatching { DailyContent.ayahOfTheDay(context) }.getOrNull()
         views.setTextViewText(R.id.widget_generic_label, context.getString(R.string.widget_ayat_label))
         if (ayah != null) {
@@ -279,6 +315,7 @@ class WidgetKhatam : HuvanaBaseWidget() {
     override fun buildViews(context: Context): RemoteViews {
         val prefs = AppPreferences(context)
         val views = RemoteViews(context.packageName, R.layout.huvana_widget_generic)
+        applyGenericPalette(context, views)
         val stats = runCatching { KhatamPlanner.compute(context, prefs) }.getOrNull()
         views.setTextViewText(R.id.widget_generic_label, context.getString(R.string.widget_khatam_label))
         if (stats != null && prefs.khatamStartDate.isNotBlank()) {
@@ -323,6 +360,7 @@ class WidgetApiStreak : HuvanaBaseWidget() {
     override fun buildViews(context: Context): RemoteViews {
         val prefs = AppPreferences(context)
         val views = RemoteViews(context.packageName, R.layout.huvana_widget_generic)
+        applyGenericPalette(context, views)
         val lastOpen = prefs.lastOpenAt
         val days = if (lastOpen <= 0L) -1 else {
             TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - lastOpen).toInt()
@@ -390,6 +428,18 @@ class WidgetApiStreak : HuvanaBaseWidget() {
 class WidgetPintasan : HuvanaBaseWidget() {
     override fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.huvana_widget_shortcuts)
+        applyPalette(
+            context, views, R.id.widget_shortcuts_root,
+            textIds = intArrayOf(
+                R.id.widget_shortcut_baca, R.id.widget_shortcut_jadwal,
+                R.id.widget_shortcut_doa, R.id.widget_shortcut_statistik
+            ),
+            mutedIds = intArrayOf(R.id.widget_shortcuts_label),
+            pillIds = intArrayOf(
+                R.id.widget_shortcut_baca, R.id.widget_shortcut_jadwal,
+                R.id.widget_shortcut_doa, R.id.widget_shortcut_statistik
+            )
+        )
         val prefs = AppPreferences(context)
         val last = prefs.lastRead
         val readRoute = last?.let { "reader/${it.surahNumber}?ayah=${it.ayah}" } ?: "home"

@@ -4,6 +4,8 @@ import android.app.Activity
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,6 +14,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
@@ -27,6 +30,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -68,9 +75,11 @@ import com.huvana.app.ui.screens.LyricVideoScreen
 import com.huvana.app.ui.screens.FridayScreen
 import com.huvana.app.ui.screens.KhatamScreen
 import com.huvana.app.ui.screens.PrayerScreen
-import com.huvana.app.ui.components.GlassBottomDock
-import com.huvana.app.ui.components.GlassDockItem
+import com.huvana.app.ui.StylePickerScreen
 import com.huvana.app.ui.components.HuvanaBackdrop
+import com.huvana.app.ui.components.HuvanaDock
+import com.huvana.app.ui.components.HuvanaDockItem
+import com.huvana.app.ui.components.HuvanaDockStyle
 import com.huvana.app.ui.theme.HuvanaStyleOf
 import com.huvana.app.ui.theme.HuvanaTheme
 
@@ -151,8 +160,14 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
         largeText = prefs.largeControls
     ) {
       CompositionLocalProvider(LocalReduceMotion provides prefs.reduceMotion) {
+        var showStylePicker by rememberSaveable { mutableStateOf(!prefs.stylePickerDone) }
         var showOnboarding by rememberSaveable { mutableStateOf(!prefs.onboardingDone) }
-        if (showOnboarding) {
+        if (showStylePicker) {
+            StylePickerScreen(
+                prefs = prefs,
+                onDone = { showStylePicker = false }
+            )
+        } else if (showOnboarding) {
             HuvanaOnboarding(onFinish = {
                 prefs.setOnboardingDone()
                 showOnboarding = false
@@ -217,8 +232,26 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
         val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(150, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 22 }
 
+        // Dock otomatis menyembunyikan diri saat konten digulir ke bawah
+        // (opsional; ala "hide on scroll" di aplikasi bacaan).
+        var dockHidden by remember { mutableStateOf(false) }
+        val dockHideConnection = remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y < -8f && !dockHidden) dockHidden = true
+                    else if (available.y > 8f && dockHidden) dockHidden = false
+                    return Offset.Zero
+                }
+            }
+        }
+        val dockOffset by animateDpAsState(
+            targetValue = if (dockHidden && prefs.navHideOnScroll) 140.dp else 0.dp,
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
+            label = "dockOffset"
+        )
+
         HuvanaBackdrop {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().nestedScroll(dockHideConnection)) {
             NavHost(
                 navController = navController,
                 startDestination = "home",
@@ -389,16 +422,19 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
             // Dock navigasi global — mengambang di atas konten pada rute utama.
             val dockRoutes = setOf("home", "search", "ibadah", "tasbih", "feature-catalog")
             if (currentRoute in dockRoutes) {
-                GlassBottomDock(
+                val remainingWorship = (9 - prefs.worshipCount()).coerceIn(0, 9)
+                HuvanaDock(
+                    style = HuvanaDockStyle.of(prefs.navStyle),
                     items = listOf(
-                        GlassDockItem(R.drawable.ic_home, "Beranda", selected = currentRoute == "home") { navigateTab("home") },
-                        GlassDockItem(R.drawable.ic_search, "Cari", selected = currentRoute == "search") { navigateTab("search") },
-                        GlassDockItem(R.drawable.ic_video, "Studio", selected = currentRoute?.startsWith("lyric-video") == true) { navigateTab("lyric-video") },
-                        GlassDockItem(R.drawable.ic_moon, "Ibadah", selected = currentRoute == "ibadah") { navigateTab("ibadah") },
-                        GlassDockItem(R.drawable.ic_menu, "Menu", selected = false) { menuOpen = true }
+                        HuvanaDockItem(R.drawable.ic_home, "Beranda", selected = currentRoute == "home") { navigateTab("home") },
+                        HuvanaDockItem(R.drawable.ic_search, "Cari", selected = currentRoute == "search") { navigateTab("search") },
+                        HuvanaDockItem(R.drawable.ic_video, "Studio", selected = currentRoute?.startsWith("lyric-video") == true) { navigateTab("lyric-video") },
+                        HuvanaDockItem(R.drawable.ic_moon, "Ibadah", selected = currentRoute == "ibadah", badge = remainingWorship) { navigateTab("ibadah") },
+                        HuvanaDockItem(R.drawable.ic_menu, "Menu", selected = false) { menuOpen = true }
                     ),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .offset(y = dockOffset)
                         .navigationBarsPadding()
                         .padding(horizontal = 18.dp, vertical = 12.dp)
                 )

@@ -11,6 +11,7 @@
     android:paddingBottom="12dp">
 
     <TextView
+        android:id="@+id/widget_shortcuts_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
@@ -35,7 +36,7 @@
             android:layout_height="match_parent"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/huvana_widget_pill"
+            android:background="@drawable/huvana_widget_chip"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
@@ -49,7 +50,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/huvana_widget_pill"
+            android:background="@drawable/huvana_widget_chip"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
@@ -73,7 +74,7 @@
             android:layout_height="match_parent"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/huvana_widget_pill"
+            android:background="@drawable/huvana_widget_chip"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
@@ -87,7 +88,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/huvana_widget_pill"
+            android:background="@drawable/huvana_widget_chip"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"

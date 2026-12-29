@@ -92,6 +92,7 @@ import com.huvana.app.data.UpdateCheckResult
 import com.huvana.app.data.UpdateRepository
 import com.huvana.app.ui.components.LiquidGlass
 import com.huvana.app.ui.theme.ArabicFontFamily
+import com.huvana.app.ui.components.HuvanaDockStyle
 import com.huvana.app.ui.theme.HuvanaStyles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -411,6 +412,63 @@ fun SettingsSheet(
                 Spacer(Modifier.height(6.dp))
             }
 
+            Spacer(Modifier.height(14.dp))
+            Text("Gaya navigasi", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Bentuk dock bawah — sama seperti yang lagi tren di video-video desain UI. Bebas diganti kapan aja.",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            HuvanaDockStyle.entries.forEach { dockStyle ->
+                val selected = prefs.navStyle == dockStyle.key
+                Surface(
+                    onClick = { prefs.updateNavStyle(dockStyle.key) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (selected) colors.primaryContainer else colors.surface,
+                    border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant)
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                dockStyle.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.onBackground
+                            )
+                            Text(
+                                dockStyle.hint,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
+                        if (selected) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check),
+                                contentDescription = "Dipilih",
+                                tint = colors.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            SettingToggle(
+                "Sembunyi saat gulir",
+                "Dock turun saat kamu membaca, muncul lagi saat digulir balik",
+                prefs.navHideOnScroll
+            ) { prefs.updateNavHideOnScroll(it) }
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = { prefs.resetStylePicker() }) {
+                Text("Buka lagi pemilih gaya saat mulai", color = colors.onSurfaceVariant)
+            }
+
             Spacer(Modifier.height(28.dp))
             SettingLabel(title = "Ukuran teks Arab", value = "${prefs.arabicSize.roundToInt()} sp")
             Slider(value = prefs.arabicSize, onValueChange = { prefs.updateArabicSize(it) }, valueRange = 20f..44f, colors = sliderColors())
@@ -546,6 +604,54 @@ fun SettingsSheet(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(if (exactAllowed) "Sudah diizinkan" else "Izinkan alarm presisi")
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    val fsiAllowed = NotificationCenter.canUseFullScreenIntent(context)
+                    Text(
+                        "Alarm layar penuh (adzan)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "Saat adzan berkumandang, layar menyala dan tampil penuh di atas layar kunci — geser ke atas untuk mematikan, seperti aplikasi jam alarm.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !fsiAllowed) {
+                            Button(
+                                onClick = { NotificationCenter.openFullScreenIntentSettings(context) },
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Izinkan tampil penuh")
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val city = com.huvana.app.data.PrayerCities.byId(prefs.prayerCityId)
+                                com.huvana.app.data.AdhanAlarmActivity.start(
+                                    context = context,
+                                    prayerLabel = "Subuh",
+                                    city = "${city.name}, ${city.province}",
+                                    timeLabel = "04:38",
+                                    test = true
+                                )
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Uji alarm adzan")
+                        }
                     }
                 }
             }

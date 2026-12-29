@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +31,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,12 +40,17 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huvana.app.data.AppPreferences
+import com.huvana.app.R
+import com.huvana.app.data.TasbihSoundPlayer
 import com.huvana.app.ui.components.GlassCard
 import com.huvana.app.ui.components.GlassPill
 import com.huvana.app.ui.components.LiquidGlass
@@ -74,6 +82,7 @@ fun TasbihScreen(
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val dhikr = tasbihDhikrs.firstOrNull { it.id == prefs.tasbihDhikrId } ?: tasbihDhikrs.first()
     val count = prefs.tasbihCount
@@ -85,6 +94,22 @@ fun TasbihScreen(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 900f),
         label = "tasbihPulse"
     )
+
+    val pickSound = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            TasbihSoundPlayer.setCustomSound(context, uri)
+            prefs.updateTasbihSound("custom")
+            TasbihSoundPlayer.play(context, "custom")
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -177,7 +202,10 @@ fun TasbihScreen(
                         radius = 104.dp,
                         tint = 0.16f,
                         onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (prefs.tasbihVibrate) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
+                            TasbihSoundPlayer.play(context, prefs.tasbihSound)
                             prefs.bumpTasbih()
                             pulse = true
                             scope.launch {
@@ -253,6 +281,113 @@ fun TasbihScreen(
                             text = t.toString(),
                             selected = t == target,
                             onClick = { prefs.updateTasbihTarget(t) }
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "sound") {
+            GlassCard(modifier = Modifier.padding(top = 12.dp), contentPadding = PaddingValues(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "SUARA & GETARAN SAAT MENGHITUNG",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = TasbihSoundPlayer.labelOf(prefs.tasbihSound),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primary
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TasbihSoundPlayer.options.forEach { option ->
+                        val selected = prefs.tasbihSound == option.key
+                        val enabled = option.key != "custom" ||
+                            TasbihSoundPlayer.hasCustomSound(context)
+                        LiquidGlass(
+                            modifier = Modifier
+                                .width(96.dp)
+                                .padding(0.dp),
+                            radius = 16.dp,
+                            tint = if (selected) 0.34f else 0.08f,
+                            onClick = {
+                                if (option.key == "custom") {
+                                    pickSound.launch(arrayOf("audio/*"))
+                                } else {
+                                    prefs.updateTasbihSound(option.key)
+                                    TasbihSoundPlayer.play(context, option.key)
+                                }
+                            }
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 11.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = option.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = when {
+                                        !enabled -> colors.onSurfaceVariant.copy(alpha = 0.45f)
+                                        selected -> colors.primary
+                                        else -> colors.onBackground
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                selected -> colors.primary
+                                                else -> colors.outlineVariant
+                                            }
+                                        )
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (prefs.tasbihSound == "custom")
+                            "Suara sendiri aktif — ketuk \"Suara sendiri\" untuk ganti file"
+                        else "Ketuk suara untuk dengar contohnya",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(onClick = { prefs.updateTasbihVibrate(!prefs.tasbihVibrate) }) {
+                        Icon(
+                            painterResource(if (prefs.tasbihVibrate) R.drawable.ic_check else R.drawable.ic_close),
+                            if (prefs.tasbihVibrate) "Getar aktif" else "Getar mati",
+                            Modifier.size(15.dp),
+                            tint = if (prefs.tasbihVibrate) colors.primary else colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "Getar",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (prefs.tasbihVibrate) colors.primary else colors.onSurfaceVariant
                         )
                     }
                 }

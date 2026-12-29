@@ -101,7 +101,7 @@ val HuvanaTypography = Typography(
     )
 )
 
-/** Tujuh gaya visual Huvana. Semua gaya punya varian terang dan gelap. */
+/** Sepuluh gaya visual Huvana. Semua gaya punya varian terang dan gelap. */
 data class HuvanaStyle(
     val key: String,
     val label: String,
@@ -485,6 +485,156 @@ private val PaperDark = darkColorScheme(
     onError = Color(0xFF21100C)
 )
 
+private val VaporLight = lightColorScheme(
+    primary = Color(0xFF7C5CFF),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFE6DEFF),
+    onPrimaryContainer = Color(0xFF241A5C),
+    secondary = Color(0xFF00B8D9),
+    onSecondary = Color(0xFF00232B),
+    secondaryContainer = Color(0xFFC9F2FA),
+    onSecondaryContainer = Color(0xFF0A2A32),
+    tertiary = Color(0xFF6E6E8C),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFF3F1FB),
+    onBackground = Color(0xFF16132B),
+    surface = Color(0xFFFCFAFF),
+    onSurface = Color(0xFF16132B),
+    surfaceVariant = Color(0xFFE9E5F6),
+    onSurfaceVariant = Color(0xFF454061),
+    outline = Color(0xFF8D86B0),
+    outlineVariant = Color(0xFFCEC8E4),
+    inverseSurface = Color(0xFF16132B),
+    inverseOnSurface = Color(0xFFF3F1FB),
+    error = Color(0xFFB3493E),
+    onError = Color(0xFFFFF4F2)
+)
+
+private val VaporDark = darkColorScheme(
+    primary = Color(0xFF9F86FF),
+    onPrimary = Color(0xFF1A1040),
+    primaryContainer = Color(0xFF332A63),
+    onPrimaryContainer = Color(0xFFE4DCFF),
+    secondary = Color(0xFF40D9F5),
+    onSecondary = Color(0xFF03222A),
+    secondaryContainer = Color(0xFF0E3641),
+    onSecondaryContainer = Color(0xFFC7F0FA),
+    tertiary = Color(0xFF8E8EAE),
+    onTertiary = Color(0xFF131225),
+    background = Color(0xFF0E0B1E),
+    onBackground = Color(0xFFEAE6F8),
+    surface = Color(0xFF161227),
+    onSurface = Color(0xFFEAE6F8),
+    surfaceVariant = Color(0xFF201B38),
+    onSurfaceVariant = Color(0xFFB7B0D6),
+    outline = Color(0xFF453F66),
+    outlineVariant = Color(0xFF2B2545),
+    inverseSurface = Color(0xFFEAE6F8),
+    inverseOnSurface = Color(0xFF0E0B1E),
+    error = Color(0xFFE07A6A),
+    onError = Color(0xFF2B110C)
+)
+
+private val InkLight = lightColorScheme(
+    primary = Color(0xFF111111),
+    onPrimary = Color(0xFFFAFAFA),
+    primaryContainer = Color(0xFFE8E8E8),
+    onPrimaryContainer = Color(0xFF111111),
+    secondary = Color(0xFF3D3D3D),
+    onSecondary = Color(0xFFF5F5F5),
+    secondaryContainer = Color(0xFFE4E4E4),
+    onSecondaryContainer = Color(0xFF141414),
+    tertiary = Color(0xFF6B6B6B),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFFCFCFC),
+    onBackground = Color(0xFF111111),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFEFEFEF),
+    onSurfaceVariant = Color(0xFF444444),
+    outline = Color(0xFF9C9C9C),
+    outlineVariant = Color(0xFFDEDEDE),
+    inverseSurface = Color(0xFF111111),
+    inverseOnSurface = Color(0xFFFCFCFC),
+    error = Color(0xFF111111),
+    onError = Color(0xFFFAFAFA)
+)
+
+private val InkDark = darkColorScheme(
+    primary = Color(0xFFF5F5F5),
+    onPrimary = Color(0xFF111111),
+    primaryContainer = Color(0xFF2B2B2B),
+    onPrimaryContainer = Color(0xFFEDEDED),
+    secondary = Color(0xFFC4C4C4),
+    onSecondary = Color(0xFF161616),
+    secondaryContainer = Color(0xFF262626),
+    onSecondaryContainer = Color(0xFFE4E4E4),
+    tertiary = Color(0xFF8F8F8F),
+    onTertiary = Color(0xFF141414),
+    background = Color(0xFF0A0A0A),
+    onBackground = Color(0xFFF2F2F2),
+    surface = Color(0xFF141414),
+    onSurface = Color(0xFFF2F2F2),
+    surfaceVariant = Color(0xFF1F1F1F),
+    onSurfaceVariant = Color(0xFFADADAD),
+    outline = Color(0xFF474747),
+    outlineVariant = Color(0xFF2C2C2C),
+    inverseSurface = Color(0xFFF2F2F2),
+    inverseOnSurface = Color(0xFF0A0A0A),
+    error = Color(0xFFF2F2F2),
+    onError = Color(0xFF0A0A0A)
+)
+
+private val TerraLight = lightColorScheme(
+    primary = Color(0xFFB4552D),
+    onPrimary = Color(0xFFFFF6EE),
+    primaryContainer = Color(0xFFF6D4C2),
+    onPrimaryContainer = Color(0xFF3D1405),
+    secondary = Color(0xFF7A6A55),
+    onSecondary = Color(0xFFFFF8F0),
+    secondaryContainer = Color(0xFFEFE0CC),
+    onSecondaryContainer = Color(0xFF2A2114),
+    tertiary = Color(0xFF947F60),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFFAF3E9),
+    onBackground = Color(0xFF241B12),
+    surface = Color(0xFFFFFBF5),
+    onSurface = Color(0xFF241B12),
+    surfaceVariant = Color(0xFFF2E7D6),
+    onSurfaceVariant = Color(0xFF554833),
+    outline = Color(0xFF8F7E64),
+    outlineVariant = Color(0xFFDCCBB2),
+    inverseSurface = Color(0xFF241B12),
+    inverseOnSurface = Color(0xFFFAF3E9),
+    error = Color(0xFFB3493E),
+    onError = Color(0xFFFFF4F2)
+)
+
+private val TerraDark = darkColorScheme(
+    primary = Color(0xFFE8845B),
+    onPrimary = Color(0xFF2E1002),
+    primaryContainer = Color(0xFF4A2414),
+    onPrimaryContainer = Color(0xFFF9DAC6),
+    secondary = Color(0xFFD5BFA2),
+    onSecondary = Color(0xFF231A0E),
+    secondaryContainer = Color(0xFF382C1D),
+    onSecondaryContainer = Color(0xFFF0E2CB),
+    tertiary = Color(0xFFA08B6C),
+    onTertiary = Color(0xFF1B150C),
+    background = Color(0xFF161009),
+    onBackground = Color(0xFFF2E6D6),
+    surface = Color(0xFF1F1710),
+    onSurface = Color(0xFFF2E6D6),
+    surfaceVariant = Color(0xFF2A2016),
+    onSurfaceVariant = Color(0xFFC3B39A),
+    outline = Color(0xFF514431),
+    outlineVariant = Color(0xFF33291B),
+    inverseSurface = Color(0xFFF2E6D6),
+    inverseOnSurface = Color(0xFF161009),
+    error = Color(0xFFE07A6A),
+    onError = Color(0xFF2B110C)
+)
+
 val HuvanaStyles = listOf(
     HuvanaStyle(
         "HUVANA_NIGHT", "Huvana Night",
@@ -520,6 +670,21 @@ val HuvanaStyles = listOf(
         "PAPER", "Mushaf Paper",
         "Kertas putih, tinta gelap, aksen merah",
         PaperLight, PaperDark
+    ),
+    HuvanaStyle(
+        "OCEAN_VAPOR", "Ocean Vapor",
+        "Senja digital: ungu pudar dan tosca",
+        VaporLight, VaporDark, GlassShapes
+    ),
+    HuvanaStyle(
+        "MONO_INK", "Mono Ink",
+        "Hitam-putih murni, dua warna, fokus maksimal",
+        InkLight, InkDark
+    ),
+    HuvanaStyle(
+        "TERRACOTTA", "Terracotta",
+        "Tanah liat gurun, hangat dan tenang",
+        TerraLight, TerraDark
     )
 )
 

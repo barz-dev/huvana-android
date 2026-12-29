@@ -97,6 +97,7 @@ import com.huvana.app.data.AppPreferences
 import com.huvana.app.data.NotificationAccess
 import com.huvana.app.data.NotificationCenter
 import com.huvana.app.data.Prayer
+import com.huvana.app.data.AdhanAlarmActivity
 import com.huvana.app.data.PrayerCities
 import com.huvana.app.data.PrayerCity
 import com.huvana.app.data.PrayerMethod
@@ -980,6 +981,7 @@ private fun PrayerReminderCard(
     onOpenExactAlarmSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = colors.surfaceVariant,
@@ -1055,6 +1057,46 @@ private fun PrayerReminderCard(
                                         checked = prefs.fajrAdhanEnabled,
                                         onCheckedChange = { prefs.updateAdhanSettings(prefs.adhanEnabled, it) }
                                     )
+                                }
+                            }
+                            if (prefs.adhanEnabled) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Alarm layar penuh", style = MaterialTheme.typography.labelMedium)
+                                        Text(
+                                            "Muncul penuh di layar kunci + geser ke atas untuk matikan — ala jam alarm",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.onSurfaceVariant
+                                        )
+                                    }
+                                    Switch(
+                                        checked = prefs.adhanAlarmEnabled,
+                                        onCheckedChange = { prefs.updateAdhanAlarmEnabled(it) }
+                                    )
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth().padding(top = 2.dp),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TextButton(onClick = {
+                                        val city = PrayerCities.byId(prefs.prayerCityId)
+                                        AdhanAlarmActivity.start(
+                                            context,
+                                            "Subuh",
+                                            "${city.name}, ${city.province}",
+                                            "04:38",
+                                            true
+                                        )
+                                    }) {
+                                        Icon(
+                                            painterResource(R.drawable.ic_schedule),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp),
+                                            tint = colors.primary
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("Uji tampilan alarm adzan", color = colors.primary)
+                                    }
                                 }
                             }
                         }

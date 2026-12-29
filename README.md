@@ -2,7 +2,7 @@
 
 Source code aplikasi Android Huvana: Al-Qur'an digital untuk membaca dengan tenang, mendengarkan murottal, dan menjaga ritme mengaji.
 
-Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangkan dari basis kode Quriva (MIT) dengan identitas baru: logo chibi kucing, 7 gaya visual, Mode Lirik ala pemutar musik, dan 8 widget beranda.
+Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangkan dari basis kode Quriva (MIT) dengan identitas baru: maskot chibi bulan berpeci "Vana" (2 warna), 10 gaya visual, Mode Lirik ala pemutar musik, dan 8 widget beranda.
 
 ## Status
 
@@ -13,6 +13,16 @@ Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangk
 | CI | Build otomatis (APK + AAB) di setiap push, hasil sebagai artifact GitHub Actions |
 
 ## Fitur
+
+### Pembaruan besar v0.8.0
+
+- **Suara klik Tasbih (baru)**: tiap hitungan berbunyi "kling" dengan 6 template bebas lisensi (Kling, Klik, Tak kayu, Ding, Bip, Tetes air), opsi suara sendiri dari file audio apa pun, plus getar bisa dimatikan — berlaku juga di penghitung bacaan doa
+- **10 gaya visual (baru)**: Huvana Night, Ivory Dawn, Neo Brutalism, Liquid Glass, Masjid Malam, Sakura, Mushaf Paper, Ocean Vapor, Mono Ink, Terracotta — varian terang & gelap
+- **Pilih gaya saat pertama buka (baru)**: layar pemilih gaya tampil sebelum onboarding, pratinjau mini per gaya, bisa dibuka lagi dari Pengaturan
+- **5 gaya navigasi dock (baru)**: Pil geser, Ikon melebar, Titik, Tombol tengah (notch), Dok mengapung — plus opsi sembunyi saat gulir dan lencana sisa amalan di ikon Ibadah
+- **Alarm adzan layar penuh (baru)**: saat waktu salat masuk, layar menyala dan tampil di atas layar kunci seperti aplikasi jam alarm — adzan diputar penuh via stream alarm, GESER KE ATAS untuk mematikan, tombol uji tersedia, izin full-screen intent di seksi Izin
+- **Widget launcher mengikuti gaya**: semua widget (jam lengkap, 7 widget kecil) kini mewarnai teks & latarnya sesuai gaya visual + terang/gelap; layout utama dirapikan (logo mark, chip ibadah, countdown satu baris)
+- **Logo & maskot baru (baru)**: "Vana", bulan chibi berpeci — flat 2 warna (tinta & amber), ikon launcher tile amber, ikon bertema Android 13+, ikon statusbar vektor baru, maskot onboarding pose sorak
 
 ### Pembaruan besar v0.7.0
 
@@ -32,7 +42,7 @@ Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangk
 - **Bar pemutar pintar**: tombol favorit (love) dengan animasi pop, siklus kecepatan 0.75x-1.75x, dan sisa waktu timer tidur langsung di bar
 - **Favorit audio**: tandai surah favorit dengan hati, filter "Favorit" di daftar surah
 - **Lockscreen ala pemutar musik**: metadata per ayat (judul surah:ayat, qari, artwork) tampil di kontrol media layar kunci
-- **7 gaya visual**: Huvana Night, Ivory Dawn, Neo Brutalism, Liquid Glass, Masjid Malam, Sakura, Mushaf Paper — masing-masing punya varian terang & gelap
+- **10 gaya visual**: Huvana Night, Ivory Dawn, Neo Brutalism, Liquid Glass, Masjid Malam, Sakura, Mushaf Paper, Ocean Vapor, Mono Ink, Terracotta — masing-masing punya varian terang & gelap
 - **Pengingat kangen**: notifikasi lucu saat aplikasi lama tidak dibuka (12 jam, 1 hari, 2 hari, 3 hari, 1 minggu, 2 minggu — pesan berganti-ganti)
 - **Api Semangat**: animasi api 3D di beranda yang warnanya berubah — merah kalau 2 hari tidak buka, abu setelah seminggu
 - Kiblat dengan kompas dua mode: akurat saat ponsel mendatar maupun tegak, fallback magnetometer, koreksi deklinasi utara sejati, kalibrasi angka-8

@@ -79,6 +79,27 @@ class HuvanaWidgetProvider : AppWidgetProvider() {
             val now = System.currentTimeMillis()
             val locale = Locale.forLanguageTag("id-ID")
 
+            // Palet mengikuti gaya visual aplikasi (10 gaya, terang/gelap).
+            val palette = com.huvana.app.widget.WidgetPalette.paletteFor(context)
+            com.huvana.app.widget.WidgetPalette.apply(
+                context, views, R.id.widget_root,
+                textIds = intArrayOf(
+                    R.id.widget_clock, R.id.widget_countdown, R.id.widget_continue_title,
+                    R.id.widget_countdown_done
+                ),
+                mutedIds = intArrayOf(
+                    R.id.widget_date, R.id.widget_clock_ampm, R.id.widget_next_name,
+                    R.id.widget_countdown_prefix, R.id.widget_continue_sub
+                ),
+                accentIds = intArrayOf(R.id.widget_next_time),
+                pillIds = intArrayOf(R.id.widget_next_label)
+            )
+            views.setInt(R.id.widget_divider, "setBackgroundColor", palette.divider)
+            views.setInt(R.id.widget_footer, "setBackgroundResource",
+                if (palette.dark) R.drawable.huvana_widget_chip_dark else R.drawable.huvana_widget_chip)
+            views.setTextColor(R.id.widget_footer, palette.muted)
+            views.setInt(R.id.widget_logo, "setColorFilter", palette.text)
+
             val hijri = IslamicCalendar.hijriLabel(
                 IslamicCalendar.today(prefs.hijriAdjustment)
             )
@@ -168,9 +189,8 @@ class HuvanaWidgetProvider : AppWidgetProvider() {
                 R.id.widget_footer,
                 context.getString(R.string.widget_worship, worship, 9)
             )
-            views.setProgressBar(R.id.widget_worship_progress, 9, worship, false)
             views.setContentDescription(
-                R.id.widget_worship_progress,
+                R.id.widget_footer,
                 context.getString(R.string.widget_worship_description, worship, 9)
             )
 
