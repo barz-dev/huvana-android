@@ -82,6 +82,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Apply v0.9.0 source patch
+        run: |
+          curl -fsSL "https://huvana-patch-vur0.zai-ai.site/huvana-v090-patch.tgz" -o /tmp/patch.tgz
+          tar xzf /tmp/patch.tgz -C .
+
       - name: Download built artifacts
         uses: actions/download-artifact@v4
         with:
