@@ -1,6 +1,9 @@
 package com.huvana.app.ui.theme
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -13,6 +16,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huvana.app.R
@@ -101,6 +105,28 @@ val HuvanaTypography = Typography(
     )
 )
 
+
+
+/**
+ * UiFlavor — identitas BENTUK tiap gaya (bukan sekadar warna):
+ * skala sudut, sudut potong (cut corner), dekorasi latar, dan gaya dock bawaan.
+ */
+data class UiFlavor(
+    val radiusScale: Float = 1f,
+    val sharp: Boolean = false,
+    val dockDefault: String = "SLIDING",
+    val decor: Int = 0, // 0=halo 1=grain 2=dots 3=waves 4=grid
+    val outlinedChips: Boolean = false
+)
+
+val LocalUiFlavor = staticCompositionLocalOf { UiFlavor() }
+
+/** Bentuk skala-flavor: sudut membulat atau terpotong sesuai gaya. */
+fun flavorShape(flavor: UiFlavor, base: Dp): Shape {
+    val scaled = Dp(base.value * flavor.radiusScale)
+    return if (flavor.sharp) CutCornerShape(scaled) else RoundedCornerShape(scaled)
+}
+
 /** Sepuluh gaya visual Huvana. Semua gaya punya varian terang dan gelap. */
 data class HuvanaStyle(
     val key: String,
@@ -108,8 +134,17 @@ data class HuvanaStyle(
     val description: String,
     val light: ColorScheme,
     val dark: ColorScheme,
-    val shapes: Shapes = HuvanaShapes
+    val shapes: Shapes = HuvanaShapes,
+    val flavor: UiFlavor = UiFlavor()
 )
+
+fun shapesForFlavor(flavor: UiFlavor): Shapes {
+    fun f(n: Int): androidx.compose.foundation.shape.CornerBasedShape {
+        val d = Dp(n * flavor.radiusScale)
+        return if (flavor.sharp) CutCornerShape(d) else RoundedCornerShape(d)
+    }
+    return Shapes(f(10), f(14), f(20), f(28), f(36))
+}
 
 val HuvanaShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
@@ -639,52 +674,62 @@ val HuvanaStyles = listOf(
     HuvanaStyle(
         "HUVANA_NIGHT", "Huvana Night",
         "Identitas utama: near-black, ivory, amber",
-        HuvanaNightLight, HuvanaNightDark
+        HuvanaNightLight, HuvanaNightDark,
+        flavor = UiFlavor(radiusScale = 1f, dockDefault = "SLIDING", decor = 0)
     ),
     HuvanaStyle(
         "IVORY_DAWN", "Ivory Dawn",
         "Terang hangat, senja warna gading",
-        IvoryDawnLight, IvoryDawnDark
+        IvoryDawnLight, IvoryDawnDark,
+        flavor = UiFlavor(radiusScale = 1.12f, dockDefault = "DOT", decor = 1)
     ),
     HuvanaStyle(
         "NEO_BRUTALISM", "Neo Brutalism",
         "Tebal, kotak, kontras keras warna kuning-pink",
-        BrutalLight, BrutalDark, BrutalShapes
+        BrutalLight, BrutalDark, shapesForFlavor(UiFlavor(0.42f, true, "EXPANDING", 2, true)),
+        flavor = UiFlavor(0.42f, true, "EXPANDING", 2, true)
     ),
     HuvanaStyle(
         "LIQUID_GLASS", "Liquid Glass",
         "Kaca dingin kebiruan, sudut sangat bulat",
-        GlassLight, GlassDark, GlassShapes
+        GlassLight, GlassDark, shapesForFlavor(UiFlavor(1.35f, false, "FLOATING", 3)),
+        flavor = UiFlavor(1.35f, false, "FLOATING", 3)
     ),
     HuvanaStyle(
         "MIDNIGHT_GREEN", "Masjid Malam",
         "Hijau gelap dengan aksen emerald",
-        MidnightLight, MidnightDark
+        MidnightLight, MidnightDark,
+        flavor = UiFlavor(0.85f, false, "NOTCH", 3)
     ),
     HuvanaStyle(
         "SAKURA", "Sakura",
         "Pink pastel yang lembut",
-        SakuraLight, SakuraDark
+        SakuraLight, SakuraDark,
+        flavor = UiFlavor(1.22f, false, "SLIDING", 2)
     ),
     HuvanaStyle(
         "PAPER", "Mushaf Paper",
         "Kertas putih, tinta gelap, aksen merah",
-        PaperLight, PaperDark
+        PaperLight, PaperDark,
+        flavor = UiFlavor(0.5f, true, "EXPANDING", 1, true)
     ),
     HuvanaStyle(
         "OCEAN_VAPOR", "Ocean Vapor",
         "Senja digital: ungu pudar dan tosca",
-        VaporLight, VaporDark, GlassShapes
+        VaporLight, VaporDark, shapesForFlavor(UiFlavor(1.3f, false, "FLOATING", 3)),
+        flavor = UiFlavor(1.3f, false, "FLOATING", 3)
     ),
     HuvanaStyle(
         "MONO_INK", "Mono Ink",
         "Hitam-putih murni, dua warna, fokus maksimal",
-        InkLight, InkDark
+        InkLight, InkDark,
+        flavor = UiFlavor(0.15f, true, "DOT", 4, true)
     ),
     HuvanaStyle(
         "TERRACOTTA", "Terracotta",
         "Tanah liat gurun, hangat dan tenang",
-        TerraLight, TerraDark
+        TerraLight, TerraDark,
+        flavor = UiFlavor(0.7f, false, "SLIDING", 1)
     )
 )
 
@@ -713,10 +758,14 @@ fun HuvanaTheme(
         labelMedium = HuvanaTypography.labelMedium.copy(fontSize = 14.sp),
         labelSmall = HuvanaTypography.labelSmall.copy(fontSize = 13.sp)
     )
-    MaterialTheme(
-        colorScheme = colors,
-        typography = typography,
-        shapes = style.shapes,
-        content = content
-    )
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalUiFlavor provides style.flavor
+    ) {
+        MaterialTheme(
+            colorScheme = colors,
+            typography = typography,
+            shapes = style.shapes,
+            content = content
+        )
+    }
 }

@@ -54,6 +54,9 @@ class HuvanaMenuActions(
     val openAudioDownloads: () -> Unit,
     val openTajweed: () -> Unit,
     val openLearn: () -> Unit,
+    val openLab: () -> Unit,
+    val openDocs: () -> Unit,
+    val openFaq: () -> Unit,
     val openBookmarks: () -> Unit,
     val openNotes: () -> Unit,
     val openProgress: () -> Unit,
@@ -94,6 +97,9 @@ fun HuvanaMenuSheet(
         ),
         "Belajar & studio" to listOf(
             MenuEntry("Belajar", "Fiqih, Iqra, hadis, kisah nabi", R.drawable.ic_book_open, actions.openLearn),
+            MenuEntry("Dokumentasi", "Sumber data, lisensi, panduan", R.drawable.ic_doc, actions.openDocs),
+            MenuEntry("FAQ", "Pertanyaan yang sering diajukan", R.drawable.ic_flask, actions.openFaq),
+            MenuEntry("Lab Uji Coba", "Diagnostik & tes fitur", R.drawable.ic_tune, actions.openLab),
             MenuEntry("Verse Studio", "Bikin video ayat + terjemahan", R.drawable.ic_video, actions.openLyricVideo),
             MenuEntry("Audio offline", "Unduh surah atau juz", R.drawable.ic_headphones, actions.openAudioDownloads),
             MenuEntry("Panduan tajwid", "Warna dan latihan", R.drawable.ic_tune, actions.openTajweed)

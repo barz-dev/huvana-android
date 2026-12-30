@@ -83,7 +83,13 @@ fun LiquidGlass(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.4f
-    val shape = RoundedCornerShape(radius)
+    val fl = com.huvana.app.ui.theme.LocalUiFlavor.current
+    val effRadius = androidx.compose.ui.unit.Dp(radius.value * fl.radiusScale)
+    val shape = if (fl.sharp && radius < 999.dp) {
+        androidx.compose.foundation.shape.CutCornerShape(effRadius)
+    } else {
+        RoundedCornerShape(effRadius)
+    }
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(

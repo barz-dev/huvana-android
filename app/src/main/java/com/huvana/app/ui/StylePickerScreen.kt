@@ -99,6 +99,7 @@ fun StylePickerScreen(
         Spacer(Modifier.height(18.dp))
         Button(
             onClick = {
+                prefs.updateNavStyle(com.huvana.app.ui.theme.HuvanaStyleOf(prefs.themeStyle).flavor.dockDefault)
                 prefs.markStylePickerDone()
                 onDone()
             },

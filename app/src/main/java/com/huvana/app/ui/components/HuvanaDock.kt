@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
+import com.huvana.app.ui.theme.LocalUiFlavor
+import com.huvana.app.ui.theme.flavorShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -110,7 +112,7 @@ private fun SlidingDock(items: List<HuvanaDockItem>, modifier: Modifier, floatin
                     .offset(x = pillOffset)
                     .width(slot)
                     .height(52.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(flavorShape(LocalUiFlavor.current, 20.dp))
                     .background(colors.onBackground.copy(alpha = 0.14f))
             )
             Row(Modifier.fillMaxWidth()) {
@@ -147,7 +149,7 @@ private fun ExpandingDock(items: List<HuvanaDockItem>, modifier: Modifier) {
                     Modifier
                         .weight(if (item.selected) 1.7f else 1f)
                         .padding(horizontal = 2.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(flavorShape(LocalUiFlavor.current, 20.dp))
                         .clickable(onClick = item.onClick)
                         .background(bg)
                         .padding(vertical = 12.dp),
@@ -201,7 +203,7 @@ private fun DotDock(items: List<HuvanaDockItem>, modifier: Modifier) {
                 Column(
                     Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(flavorShape(LocalUiFlavor.current, 16.dp))
                         .clickable(onClick = item.onClick)
                         .padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -334,7 +336,7 @@ private fun NotchSlot(item: HuvanaDockItem, colors: androidx.compose.material3.C
     val fg = if (item.selected) colors.background else colors.onSurfaceVariant
     Column(
         Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(flavorShape(LocalUiFlavor.current, 14.dp))
             .clickable(onClick = item.onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally

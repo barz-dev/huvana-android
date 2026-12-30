@@ -113,6 +113,7 @@ import com.huvana.app.ui.components.GlassCard
 import com.huvana.app.ui.components.GlassIconButton
 import com.huvana.app.ui.components.GlassPill
 import com.huvana.app.ui.components.LiquidGlass
+import com.huvana.app.ui.components.StreakFlame
 import com.huvana.app.ui.theme.ArabicFontFamily
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -410,9 +411,10 @@ private fun HomeHeader(
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Image(
-                        painter = painterResource(R.mipmap.ic_launcher_foreground),
+                        painter = painterResource(R.drawable.ic_stat_huvana),
                         contentDescription = null,
-                        modifier = Modifier.size(31.dp)
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(colors.onBackground),
+                        modifier = Modifier.size(29.dp)
                     )
                 }
             }
@@ -1518,152 +1520,3 @@ private fun EmptyState(query: String) {
     }
 }
 
-/**
- * Api semangat 3D yang menyala terus (flicker halus). Warna mengikuti
- * lamanya Huvana tidak dibuka: hari ini amber, kemarin oranye, 2 hari atau
- * lebih merah, seminggu lebih jadi abu. Hati-hati: tampil di widget Api
- * Semangat juga, pakai logika warna yang sama.
- *
- * Saat kartu Ritme Tilawah ditekan ([pressed] = true), api “menyala-naik”:
- * membesar dengan pegas, inti lebih terang, dan glow melebar — bukan lagi
- * tampilan flat saat disentuh (umpan balik 3D yang diminta pengguna).
- */
-@Composable
-private fun StreakFlame(
-    daysIdle: Int,
-    flameSize: androidx.compose.ui.unit.Dp = 20.dp,
-    pressed: Boolean = false
-) {
-    val reduceMotion = LocalReduceMotion.current
-    val flameColor = when {
-        daysIdle >= 7 -> Color(0xFF8C8577)
-        daysIdle >= 2 -> Color(0xFFD9483B)
-        daysIdle == 1 -> Color(0xFFD97B3F)
-        else -> Color(0xFFE3A455)
-    }
-    val innerColor = when {
-        daysIdle >= 7 -> Color(0xFFB5AEA1)
-        daysIdle >= 2 -> Color(0xFFF2907F)
-        else -> Color(0xFFF7D9A8)
-    }
-    val phase = if (reduceMotion) {
-        0f
-    } else {
-        val transition = rememberInfiniteTransition(label = "api_semangat")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(650, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "api_semangat"
-        ).value
-    }
-    // Reaksi 3D saat ditekan: api membesar (pegas) + glow melebar.
-    val flare by animateFloatAsState(
-        targetValue = if (!reduceMotion && pressed) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "api_flare"
-    )
-    Canvas(modifier = Modifier.size(flameSize)) {
-        val w = size.width
-        val h = size.height
-        val cx = size.width / 2f
-        val bottom = size.height * 0.94f
-        val top = size.height * 0.06f
-        val wobble = (phase - 0.5f) * w * 0.22f
-        val glowRadius = w * (0.72f + 0.08f * phase) * (1f + 0.55f * flare)
-
-        // Halo ganda bergradien radial — kesan volume/3D, membesar saat flare.
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    flameColor.copy(alpha = (0.22f + 0.10f * phase + 0.22f * flare).coerceAtMost(0.62f)),
-                    flameColor.copy(alpha = 0.10f),
-                    Color.Transparent
-                ),
-                center = Offset(cx, h * 0.52f),
-                radius = glowRadius
-            ),
-            radius = glowRadius,
-            center = Offset(cx, h * 0.52f)
-        )
-
-        scale(1f + 0.30f * flare, 1f + 0.30f * flare, pivot = Offset(cx, bottom)) {
-            // badan api: gradien vertikal (bawah pekat, ujung terang) = 3D.
-            val body = Path().apply {
-                moveTo(cx, bottom)
-                cubicTo(
-                    cx - w * 0.62f, bottom - h * 0.28f,
-                    cx - w * 0.5f + wobble * 0.6f, top + h * 0.40f,
-                    cx + wobble, top
-                )
-                cubicTo(
-                    cx + w * 0.5f + wobble * 0.6f, top + h * 0.40f,
-                    cx + w * 0.62f, bottom - h * 0.28f,
-                    cx, bottom
-                )
-                close()
-            }
-            drawPath(
-                body,
-                Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0f to flameColor.copy(alpha = 0.88f),
-                        0.45f to flameColor,
-                        1f to innerColor
-                    ),
-                    startY = top,
-                    endY = bottom
-                )
-            )
-
-            // api dalam: inti radial memancar dari tengah (volume).
-            val innerTop = top + h * 0.34f
-            val inner = Path().apply {
-                moveTo(cx, bottom - h * 0.06f)
-                cubicTo(
-                    cx - w * 0.34f, bottom - h * 0.24f,
-                    cx - w * 0.3f + wobble * 0.4f, innerTop + h * 0.10f,
-                    cx + wobble * 0.55f, innerTop
-                )
-                cubicTo(
-                    cx + w * 0.3f + wobble * 0.4f, innerTop + h * 0.10f,
-                    cx + w * 0.34f, bottom - h * 0.24f,
-                    cx, bottom - h * 0.06f
-                )
-                close()
-            }
-            drawPath(
-                inner,
-                Brush.radialGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.42f + 0.30f * flare),
-                        innerColor,
-                        flameColor.copy(alpha = 0.45f)
-                    ),
-                    center = Offset(cx + wobble * 0.4f, bottom - h * 0.30f),
-                    radius = w * 0.60f
-                )
-            )
-
-            // kilau specular kecil di sisi inti — highlight cahaya 3D.
-            drawCircle(
-                color = Color.White.copy(alpha = (0.55f + 0.25f * flare).coerceAtMost(0.85f)),
-                radius = w * 0.10f,
-                center = Offset(cx - w * 0.10f + wobble * 0.3f, bottom - h * 0.36f)
-            )
-
-            // dasar api (ember) biar terlihat solid.
-            drawCircle(
-                color = innerColor,
-                radius = w * 0.12f,
-                center = Offset(cx, bottom - h * 0.02f)
-            )
-        }
-    }
-}

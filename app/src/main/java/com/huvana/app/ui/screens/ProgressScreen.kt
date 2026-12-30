@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.huvana.app.R
 import com.huvana.app.data.AppPreferences
 import com.huvana.app.ui.components.LiquidGlass
+import com.huvana.app.ui.components.StreakFlame
 import com.huvana.app.ui.ProgressViewModel
 import com.huvana.app.ui.StreakRange
 import com.huvana.app.ui.StreakStats
@@ -72,6 +73,9 @@ fun ProgressScreen(
     val colors = MaterialTheme.colorScheme
     val stats = ProgressViewModel.compute(prefs)
     var range by remember { mutableStateOf(StreakRange.DAILY) }
+    val daysSinceLastOpen = if (prefs.lastOpenAt <= 0L) 0 else {
+        ((System.currentTimeMillis() - prefs.lastOpenAt) / 86_400_000L).toInt().coerceAtLeast(0)
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -80,13 +84,20 @@ fun ProgressScreen(
                 subtitle = "Perjalanan baca dan dengarmu",
                 onBack = onBack,
                 actions = {
-                    Surface(shape = CircleShape, color = colors.surfaceVariant, border = BorderStroke(1.dp, colors.outlineVariant)) {
-                        Text(
-                            "🔥 ${stats.streakDays}",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.onBackground
-                        )
+                    Surface(shape = CircleShape, color = colors.onBackground) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            StreakFlame(daysIdle = daysSinceLastOpen, flameSize = 17.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "${stats.streakDays}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.background
+                            )
+                        }
                     }
                 }
             )

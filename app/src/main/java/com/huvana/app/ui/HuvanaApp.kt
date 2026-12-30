@@ -63,6 +63,9 @@ import com.huvana.app.ui.screens.SearchScreen
 import com.huvana.app.ui.screens.MemorizationScreen
 import com.huvana.app.ui.screens.IslamicContentScreen
 import com.huvana.app.ui.screens.LearnScreen
+import com.huvana.app.ui.screens.DocsScreen
+import com.huvana.app.ui.screens.FaqScreen
+import com.huvana.app.ui.screens.LabSheet
 import com.huvana.app.ui.screens.QuranNavigationScreen
 import com.huvana.app.ui.screens.TajweedGuideScreen
 import com.huvana.app.ui.screens.AudioDownloadsScreen
@@ -176,6 +179,7 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
         } else {
         var showSettings by rememberSaveable { mutableStateOf(false) }
         var menuOpen by rememberSaveable { mutableStateOf(false) }
+        var labOpen by rememberSaveable { mutableStateOf(false) }
         val navController = rememberNavController()
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
@@ -208,6 +212,9 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
             openAudioDownloads = { navController.navigate("audio-downloads") { launchSingleTop = true } },
             openTajweed = { navController.navigate("tajweed-guide") { launchSingleTop = true } },
             openLearn = { navController.navigate("learn") { launchSingleTop = true } },
+            openLab = { labOpen = true },
+            openDocs = { navController.navigate("docs") { launchSingleTop = true } },
+            openFaq = { navController.navigate("faq") { launchSingleTop = true } },
             openBookmarks = { navController.navigate("bookmarks") { launchSingleTop = true } },
             openNotes = { navController.navigate("notes") { launchSingleTop = true } },
             openProgress = { navController.navigate("progress") { launchSingleTop = true } },
@@ -363,6 +370,8 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                         initialTab = entry.arguments?.getString("tab") ?: "dua"
                     ) { navController.popBackStack() }
                 }
+                composable("docs") { DocsScreen { navController.popBackStack() } }
+                composable("faq") { FaqScreen { navController.popBackStack() } }
                 composable("learn") {
                     LearnScreen(
                         onBack = { navController.popBackStack() },
@@ -467,12 +476,22 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
             HuvanaMenuSheet(actions = menuActions, onDismiss = { menuOpen = false })
         }
 
+        if (labOpen) {
+            LabSheet(prefs = prefs, onDismiss = { labOpen = false })
+        }
+
         if (showSettings) {
             SettingsSheet(
                 prefs = prefs,
                 onUpdateFound = { info ->
                     pendingUpdate = info
                     showSettings = false
+                },
+                onOpenDocs = { navController.navigate("docs") { launchSingleTop = true } },
+                onOpenFaq = { navController.navigate("faq") { launchSingleTop = true } },
+                onOpenLab = {
+                    showSettings = false
+                    labOpen = true
                 },
                 onDismiss = { showSettings = false }
             )

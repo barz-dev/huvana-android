@@ -202,8 +202,8 @@ private fun FiqhTopicCard(topic: com.huvana.app.data.FiqhTopic) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     topic.intro,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onBackground
                 )
                 Spacer(Modifier.height(8.dp))
                 topic.steps.forEachIndexed { index, step ->
@@ -231,7 +231,7 @@ private fun FiqhTopicCard(topic: com.huvana.app.data.FiqhTopic) {
                             )
                             Text(
                                 step.detail,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceVariant
                             )
                         }
@@ -533,9 +533,9 @@ private fun StoryCard(story: ProphetStory) {
             Text(story.title, style = MaterialTheme.typography.labelMedium, color = colors.primary, fontWeight = FontWeight.SemiBold)
             if (open) {
                 Spacer(Modifier.height(8.dp))
-                Text(story.story, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Text(story.story, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight)
                 Spacer(Modifier.height(8.dp))
-                Text("Hikmah: ${story.lesson}", style = MaterialTheme.typography.bodySmall, color = colors.primary, fontWeight = FontWeight.Medium)
+                Text("Hikmah: ${story.lesson}", style = MaterialTheme.typography.bodyMedium, color = colors.primary, fontWeight = FontWeight.SemiBold)
             }
         }
     }

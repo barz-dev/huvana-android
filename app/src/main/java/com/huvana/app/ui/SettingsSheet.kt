@@ -19,7 +19,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,6 +111,9 @@ private enum class NotificationPermissionAction { SEND_TEST }
 fun SettingsSheet(
     prefs: AppPreferences,
     onUpdateFound: (AppUpdateInfo) -> Unit,
+    onOpenDocs: () -> Unit = {},
+    onOpenFaq: () -> Unit = {},
+    onOpenLab: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -372,6 +377,7 @@ fun SettingsSheet(
             }
 
             Spacer(Modifier.height(14.dp))
+            SettingsSectionHeader("TAMPILAN & GAYA", "10 gaya dengan bentuk berbeda — bukan sekadar warna")
             Text("Gaya visual", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
             HuvanaStyles.forEach { style ->
@@ -414,6 +420,7 @@ fun SettingsSheet(
             }
 
             Spacer(Modifier.height(14.dp))
+            SettingsSectionHeader("NAVIGASI", "5 gaya dock + sembunyi saat gulir")
             Text("Gaya navigasi", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
             Text(
@@ -479,6 +486,7 @@ fun SettingsSheet(
             Slider(value = prefs.translationSize, onValueChange = { prefs.updateTranslationSize(it) }, valueRange = 12f..24f, colors = sliderColors())
 
             Spacer(Modifier.height(22.dp))
+            SettingsSectionHeader("AKSESIBILITAS & BACAAN", "Kenaman, ukuran teks, kontras")
             Text("Aksesibilitas", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
             SettingToggle("Kontras tinggi", "Pertegas perbedaan teks, garis, dan permukaan", prefs.highContrast) { prefs.updateAccessibility(highContrast = it) }
@@ -528,6 +536,7 @@ fun SettingsSheet(
             SettingToggle("Ikuti ayat diputar", "Gulir otomatis ke ayat yang sedang dibaca", prefs.autoScrollAudio) { prefs.updateAutoScrollAudio(it) }
 
             Spacer(Modifier.height(20.dp))
+            SettingsSectionHeader("ADZAN & PENGINGAT", "Alarm layar penuh, izin, jam pengingat")
             Text("Izin & Pengingat", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
             Surface(
@@ -828,6 +837,7 @@ fun SettingsSheet(
             }
 
             Spacer(Modifier.height(22.dp))
+            SettingsSectionHeader("BACKUP & DATA", "Semua data tersimpan lokal di perangkat")
             Text("Backup & Ekspor", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -870,7 +880,7 @@ fun SettingsSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
-                    Text("TENTANG APLIKASI", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.sp, color = colors.onSurfaceVariant)
+                    Text("TENTANG & DUKUNGAN", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.sp, color = colors.primary, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(10.dp))
                     AboutRow("Nama aplikasi", "Huvana")
                     Spacer(Modifier.height(6.dp))
@@ -879,23 +889,67 @@ fun SettingsSheet(
                     AboutRow("Pembuat", "Barz")
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "KONTAK DEVELOPER",
+                        "HUBUNGI DEVELOPER",
                         style = MaterialTheme.typography.labelSmall,
                         letterSpacing = 1.4.sp,
                         color = colors.onSurfaceVariant
                     )
                     Spacer(Modifier.height(6.dp))
-                    ContactRow("WhatsApp", "+62 858-8704-7505") {
+                    BrandContactRow("WhatsApp", "+62 858-8704-7505", R.drawable.ic_wa, 0xFF25D366) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/6285887047505")))
                     }
-                    ContactRow("Telegram", "@top1boysss") {
+                    BrandContactRow("Telegram", "@top1boysss", R.drawable.ic_tg, 0xFF229ED9) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/top1boysss")))
                     }
-                    ContactRow("TikTok", "@barzwlee") {
+                    BrandContactRow("TikTok", "@barzwlee", R.drawable.ic_tiktok, 0xFF111111) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/@barzwlee")))
                     }
-                    ContactRow("GitHub", "barz-dev/huvana-android") {
+                    BrandContactRow("GitHub", "barz-dev/huvana-android", R.drawable.ic_github, 0xFF2B3137) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/barz-dev/huvana-android")))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://barz.web.id/huvana"))) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, colors.outline)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_web), null, tint = colors.primary, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Website & Dokumentasi Online", color = colors.onBackground)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onOpenDocs,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, colors.outline)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_doc), null, tint = colors.primary, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Dokumentasi (offline)", color = colors.onBackground)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onOpenLab,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, colors.outline)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_flask), null, tint = colors.primary, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Lab Uji Coba (diagnostik)", color = colors.onBackground)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onOpenFaq,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, colors.outline)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_flask), null, tint = colors.primary, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("FAQ", color = colors.onBackground)
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
@@ -1148,6 +1202,54 @@ private fun ContactRow(label: String, value: String, onClick: () -> Unit) {
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodySmall, color = colors.primary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    }
+}
+
+
+@Composable
+private fun SettingsSectionHeader(title: String, subtitle: String) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.padding(top = 22.dp, bottom = 4.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.6.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.primary
+        )
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun BrandContactRow(label: String, value: String, iconRes: Int, brand: Long, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .background(androidx.compose.ui.graphics.Color(brand), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = label,
+                tint = androidx.compose.ui.graphics.Color.White,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodySmall, color = colors.primary, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

@@ -15,12 +15,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Apply v0.9.0 source patch
-        run: |
-          curl -fsSL "${{ secrets.PATCH_URL_V090 || 'https://huvana-patch-vur0.zai-ai.site/huvana-v090-patch.tgz' }}" -o /tmp/patch.tgz
-          tar xzf /tmp/patch.tgz -C .
-          echo "patch applied:" && ls app/src/main/assets/content/
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -60,16 +54,6 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      - name: Sync source to main
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_PAT }}
-        run: |
-          git config user.email "barz@barz.web.id"
-          git config user.name "barz-dev"
-          git add -A
-          git commit -m "v0.9.0: logo masjid & sabit, hub Belajar, dock 6 tab, safe-area back, kontak developer" || echo "nothing to commit"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/barz-dev/huvana-android.git" HEAD:main
 
   # Rilis otomatis: hanya untuk push tag v* (mis. v0.4.1). APK/AAB diunggah
   # sebagai release resmi di repo utama barz-dev/Huvana — sumber cek pembaruan
@@ -81,11 +65,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Apply v0.9.0 source patch
-        run: |
-          curl -fsSL "https://huvana-patch-vur0.zai-ai.site/huvana-v090-patch.tgz" -o /tmp/patch.tgz
-          tar xzf /tmp/patch.tgz -C .
 
       - name: Download built artifacts
         uses: actions/download-artifact@v4
@@ -103,12 +82,15 @@ jobs:
           printf '%s\n' \
             "**Unduh:** [Huvana-v${VERSION}-android.apk](../../releases/download/${TAG}/Huvana-v${VERSION}-android.apk)" \
             "" \
-            "**Pembaruan besar v0.9.0:**" \
+            "**Pembaruan besar v0.10.0:**" \
             "- Logo baru masjid & bulan sabit (2 warna) — menggantikan maskot chibi" \
             "- Hub Belajar baru: panduan Fiqih (wudu, shalat, puasa, zakat, haji, jenazah), Iqra (28 huruf hijaiyah, harakat, 6 tahapan), 42 Hadis Arbain Nawawi, dan Kisah 25 Nabi — offline" \
             "- Dock navigasi 6 tab: Beranda, Cari, Belajar, Studio, Ibadah, Menu" \
             "- Tombol kembali kini aman dari status bar di semua layar" \
-            "- Kontak developer (WhatsApp, Telegram, TikTok, GitHub) di Pengaturan" \
+            "- Kontak developer dengan logo resmi (WhatsApp, Telegram, TikTok, GitHub) + halaman Dokumentasi & FAQ offline" \
+            "- Tiap gaya visual kini punya bentuk berbeda: sudut, dekorasi latar, dan dock bawaan ikut berubah" \
+            "- Api Semangat 3D konsisten di Home & Aktivitas; teks kartu Belajar lebih jelas" \
+            "- Lab Uji Coba: menu diagnostik terpisah (tes notifikasi, alarm, suara, getar, info perangkat)" \
             "" \
             "**Tetap dijaga:**" \
             "- Semua konten keagamaan selalu menyertakan sumber yang dapat diverifikasi" \
