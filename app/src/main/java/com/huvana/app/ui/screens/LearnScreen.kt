@@ -2,6 +2,10 @@ package com.huvana.app.ui.screens
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,7 +58,8 @@ private enum class LearnTab(val label: String) {
 fun LearnScreen(
     onBack: () -> Unit,
     onOpenHadith: () -> Unit,
-    onOpenTajweed: () -> Unit
+    onOpenTajweed: () -> Unit,
+    onOpenTutorial: (String) -> Unit
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -90,7 +95,7 @@ fun LearnScreen(
         Spacer(Modifier.height(6.dp))
 
         when (tab) {
-            LearnTab.FIQIH -> FiqihSection()
+            LearnTab.FIQIH -> FiqihSection(onOpenTutorial)
             LearnTab.IQRA -> IqraTab(onOpenTajweed)
             LearnTab.HADIS -> HadisTab(onOpenHadith)
             LearnTab.KISAH -> StoriesTab()
@@ -101,12 +106,13 @@ fun LearnScreen(
 // ------------------------------------------------------------------ FIKIH --
 
 @Composable
-private fun FiqihSection() {
+private fun FiqihSection(onOpenTutorial: (String) -> Unit) {
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
     val categories = remember { LearnRepository.fiqh(context) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 132.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -114,6 +120,22 @@ private fun FiqihSection() {
                 "Panduan ibadah langkah demi langkah — wudu, shalat, puasa, zakat, haji, hingga jenazah.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        item {
+            TutorialEntryCard(
+                title = "Panduan Wudhu Bergambar",
+                desc = "9 langkah bersuci — foto bisa diperbesar",
+                emojiPath = "tutorials/wudhu_hero.webp",
+                onClick = { onOpenTutorial("wudhu") }
+            )
+        }
+        item {
+            TutorialEntryCard(
+                title = "Panduan Shalat Bergambar",
+                desc = "Gerakan + bacaan yang bisa didengar",
+                emojiPath = "tutorials/shalat_langkah.webp",
+                onClick = { onOpenTutorial("shalat") }
             )
         }
         items(categories, key = { it.id }) { category ->
@@ -267,7 +289,7 @@ private fun IqraTab(onOpenTajweed: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 132.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { SectionLabel("28 Huruf Hijaiyah") }
@@ -431,7 +453,7 @@ private fun HadisTab(onOpenHadith: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 132.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -505,7 +527,7 @@ private fun StoriesTab() {
     val stories = remember { LearnRepository.stories(context) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 132.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item { Text("Kisah 25 nabi dan rasul — diambil dari riwayat Al-Qur'an dan hadis.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -551,4 +573,70 @@ private fun SectionLabel(text: String) {
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary
     )
+}
+
+// -------------------------------------------------------- PANDUAN BERGAMBAR --
+
+/** Kartu pintu masuk Panduan Bergambar (wudhu/shalat) dengan thumbnail aset. */
+@Composable
+private fun TutorialEntryCard(
+    title: String,
+    desc: String,
+    emojiPath: String,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    var thumb by remember(emojiPath) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    androidx.compose.runtime.LaunchedEffect(emojiPath) {
+        thumb = runCatching {
+            context.assets.open(emojiPath).use { android.graphics.BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.35f))
+    ) {
+        Row(
+            Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val bmp = thumb
+            if (bmp != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 92.dp, height = 64.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    desc,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            Icon(
+                painter = androidx.compose.ui.res.painterResource(
+                    com.huvana.app.R.drawable.ic_arrow_forward
+                ),
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
 }

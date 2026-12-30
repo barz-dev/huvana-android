@@ -1,0 +1,127 @@
+{
+ "id": "shalat",
+ "title": "Panduan Shalat Bergambar",
+ "subtitle": "Gerakan & bacaan salat lengkap",
+ "hero": "tutorials/shalat_langkah.webp",
+ "intro": "Rangkaian lengkap satu rakaat salat sampai salam: gerakan, bacaan Arab, latin, dan artinya. Bacaan bersumber dari Al-Qur'an dan hadits shahih. Ketuk gambar untuk memperbesar; ketuk tombol untuk mendengarkan bacaan.",
+ "source": "Al-Fatihah: QS Al-Fatihah (1): 1-7 (audio: Syaikh Mishary Al-Afasy). Bacaan lain: HR Bukhari no. 631 (Abu Hurairah) dan Muslim no. 397 tentang bacaan salat Rasulullah.",
+ "steps": [
+  {
+   "n": 1,
+   "title": "Berdiri menghadap kiblat & Takbir",
+   "text": "Berdiri menghadap kiblat dengan tenang, niat salat di hati. Angkat kedua tangan sejajar bahu sambil mengucap: Allahu Akbar (Allah Maha Besar). Tangan kanan di atas tangan kiri di atas dada.",
+   "image": "tutorials/shalat_takbir.webp"
+  },
+  {
+   "n": 2,
+   "title": "Al-Fatihah (Surah Pembuka)",
+   "text": "Baca Al-Fatihah ayat demi ayat. Salat tanpa Al-Fatihah tidak sah: \"Tidak sah salat seseorang yang tidak membaca Ummul Qur'an (Al-Fatihah).\" (HR Bukhari no. 756, Muslim no. 394). Bacaan di bawah bisa didengarkan audio-nya.",
+   "steps": [
+    {
+     "title": "Ayat 1",
+     "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+     "latin": "Bismillahirrahmanirrahim",
+     "text": "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.",
+     "audio": "fatihah_1"
+    },
+    {
+     "title": "Ayat 2",
+     "arabic": "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",
+     "latin": "Alhamdulillahi rabbil 'alamin",
+     "text": "Segala puji bagi Allah, Tuhan seluruh alam.",
+     "audio": "fatihah_2"
+    },
+    {
+     "title": "Ayat 3",
+     "arabic": "الرَّحْمَٰنِ الرَّحِيمِ",
+     "latin": "Ar-rahmanirrahim",
+     "text": "Yang Maha Pengasih, Maha Penyayang.",
+     "audio": "fatihah_3"
+    },
+    {
+     "title": "Ayat 4",
+     "arabic": "مَالِكِ يَوْمِ الدِّينِ",
+     "latin": "Maliki yaumiddin",
+     "text": "Pemilik hari pembalasan.",
+     "audio": "fatihah_4"
+    },
+    {
+     "title": "Ayat 5",
+     "arabic": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+     "latin": "Iyyaka na'budu wa iyyaka nasta'in",
+     "text": "Hanya kepada-Mu kami menyembah dan hanya kepada-Mu kami mohon pertolongan.",
+     "audio": "fatihah_5"
+    },
+    {
+     "title": "Ayat 6",
+     "arabic": "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",
+     "latin": "Ihdinas-shiratal mustaqim",
+     "text": "Tunjukilah kami jalan yang lurus.",
+     "audio": "fatihah_6"
+    },
+    {
+     "title": "Ayat 7",
+     "arabic": "صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ",
+     "latin": "Shiratal-ladzina an'amta 'alaihim, ghairil-maghdhubi 'alaihim wa ladhal-lin",
+     "text": "(yaitu) jalan orang-orang yang telah Engkau beri nikmat; bukan (jalan) mereka yang dimurkai, dan bukan (pula jalan) mereka yang sesat.",
+     "audio": "fatihah_7"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Ruku' (membungkuk)",
+   "arabic": "سُبْحَانَ رَبِّيَ الْعَظِيمِ",
+   "latin": "Subhana rabbiyal 'azhim",
+   "text": "Membungkuk dengan punggung rata, tangan memegang lutut, membaca tasbih ruku' tiga kali: Maha Suci Tuhan-ku Yang Maha Agung.",
+   "image": "tutorials/shalat_langkah.webp"
+  },
+  {
+   "n": 4,
+   "title": "I'tidal (bangkit dari ruku')",
+   "arabic": "سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ، رَبَّنَا وَلَكَ الْحَمْدُ",
+   "latin": "Sami'allahu liman hamidah, rabbana walakal hamd",
+   "text": "Berdiri kembali tegak sambil membaca: Allah mendengar siapa yang memuji-Nya; Ya Tuhan kami, bagi-Mu segala puji.",
+   "image": "tutorials/shalat_takbir.webp"
+  },
+  {
+   "n": 5,
+   "title": "Sujud pertama",
+   "arabic": "سُبْحَانَ رَبِّيَ الْأَعْلَى",
+   "latin": "Subhana rabbiyal a'la",
+   "text": "Menyentuh tujuh anggota tubuh ke lantai (dahi+hidung, kedua telapak tangan, kedua lutut, ujung kedua kaki) sambil membaca tiga kali: Maha Suci Tuhan-ku Yang Maha Tinggi.",
+   "image": "tutorials/shalat_sujud.webp"
+  },
+  {
+   "n": 6,
+   "title": "Duduk antara dua sujud",
+   "arabic": "رَبِّ اغْفِرْ لِي",
+   "latin": "Rabbighfir li",
+   "text": "Duduk tenang (ifqirasy: duduk di kaki kiri, kaki kanan tegak) sambil membaca: Ya Tuhanku, ampunilah aku. Lalu sujud kedua.",
+   "image": "tutorials/shalat_duduk_doa.webp"
+  },
+  {
+   "n": 7,
+   "title": "Bangkit untuk rakaat berikutnya",
+   "text": "Berdiri kembali dengan mengandalkan lutut (bukan lantai) untuk rakaat kedua. Ulangi Al-Fatihah dan gerakan seperti di atas. Setelah rakaat kedua, duduk untuk tahiyat.",
+   "image": "tutorials/shalat_langkah.webp"
+  },
+  {
+   "n": 8,
+   "title": "Tasyahud & Salawat (duduk akhir)",
+   "arabic": "التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلَامُ عَلَيْنَا وَعَلَىٰ عِبَادِ اللَّهِ الصَّالِحِينَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ. اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ",
+   "latin": "Attahiyyatu lillah wash-shalawatu wath-thayyibat, assalamu 'alaika ayyuhan-nabiyyu wa rahmatullahi wa barakatuh, assalamu 'alaina wa 'ala 'ibadillahish-shalihin, asyhadu alla ilaha illallah wa asyhadu anna Muhammadan rasulullah. Allahumma shalli 'ala Muhammad...",
+   "text": "Segala kehormatan, salat, dan kebaikan hanya untuk Allah. Semoga keselamatan, rahmat, dan berkah tercurah kepada Nabi Muhammad. Semoga keselamatan atas kami dan hamba-hamba Allah yang shalih. Aku bersaksi tiada Tuhan selain Allah dan Muhammad adalah utusan Allah. (Lanjutkan dengan salawat Nabi: Ya Allah, turunkanlah rahmat atas Nabi Muhammad...)",
+   "image": "tutorials/shalat_duduk_doa.webp"
+  },
+  {
+   "n": 9,
+   "title": "Salam",
+   "arabic": "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ",
+   "latin": "Assalamu 'alaikum warahmatullah",
+   "text": "Menghadap ke kanan sambil membaca salam: Semoga keselamatan, rahmat Allah dan berkah-Nya atas kalian. Lalu diulang ke kiri. Salat selesai.",
+   "image": "tutorials/shalat_takbir.webp"
+  }
+ ],
+ "note": "Bacaan selain Al-Fatihah diriwayatkan Bukhari no. 631 dan Muslim no. 397 dari Abu Hurairah. Doa setelah salam (dzikir 3x Astaghfirullah) diriwayatkan Muslim no. 591. Untuk keputusan praktik, konsultasikan dengan ulama setempat."
+}

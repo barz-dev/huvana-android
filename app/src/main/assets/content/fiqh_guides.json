@@ -1,262 +1,750 @@
 [
-  {
-    "id": "thaharah",
-    "title": "Thaharah (Bersuci)",
-    "subtitle": "Wudu · tayamum · mandi wajib",
-    "topics": [
-      {
-        "title": "Wudu",
-        "intro": "Wudu adalah syarat sah shalat dan cara menghilangkan hadas kecil. Berikut enam rukun wudu menurut madzhab Syafi'i.",
-        "steps": [
-          {"t": "Niat", "d": "Berniat dalam hati menghilangkan hadas kecil karena Allah Ta'ala, diucapkan saat membasuh wajah."},
-          {"t": "Membasuh wajah", "d": "Seluruh wajah: dari tempat tumbuh rambut sampai bawah dagu, dan dari daun telinga kiri ke kanan."},
-          {"t": "Membasuh kedua tangan sampai siku", "d": "Tangan kanan lebih dahulu, lalu kiri, dan siku ikut terbasuh."},
-          {"t": "Mengusap sebagian kepala", "d": "Diutamakan mengusap satu perempat bagian atas kepala dengan air."},
-          {"t": "Membasuh kedua kaki sampai mata kaki", "d": "Kaki kanan lebih dahulu, lalu kiri, termasuk mata kaki."},
-          {"t": "Tertib", "d": "Melaksanakan semua rukun berurutan sebagaimana di atas."}
-        ],
-        "note": "Sunah wudu: membaca Bismillah, berkumur-kumur, menghidung, mengusap kedua telinga, dan membasuh setiap anggota tiga kali."
-      },
-      {
-        "title": "Tayamum",
-        "intro": "Tayamum menggantikan wudu ketika tidak menemukan air atau tidak mampu memakai air karena sakit.",
-        "steps": [
-          {"t": "Niat", "d": "Berniat mengganti wudu dengan tayamum karena Allah Ta'ala."},
-          {"t": "Memukul tanah", "d": "Memukulkan kedua telapak tangan ke tanah yang suci satu kali."},
-          {"t": "Mengusap wajah", "d": "Mengusap seluruh wajah dengan kedua tangan."},
-          {"t": "Mengusap tangan", "d": "Mengusap tangan kanan lalu kiri sampai siku, dengan mengusap lagi ke tanah untuk tangan kiri."}
-        ],
-        "note": "Debu yang dipakai harus suci dan berdebu, seperti tanah, batu, atau dinding berdebu."
-      },
-      {
-        "title": "Mandi wajib",
-        "intro": "Mandi wajib diwajibkan setelah junub, haid, nifas, dan selesai melahirkan.",
-        "steps": [
-          {"t": "Niat", "d": "Berniat menghilangkan hadas besar karena Allah Ta'ala."},
-          {"t": "Membasuh seluruh tubuh", "d": "Meratakan air ke seluruh badan dari ujung rambut sampai ujung kaki."},
-          {"t": "Meratakan air ke lipatan", "d": "Memastikan air sampai ke lipatan dan akar rambut."}
-        ],
-        "note": "Bila waktu sempit, minimal meratakan air ke seluruh tubuh dengan satu niat."
-      }
-    ]
-  },
-  {
-    "id": "shalat",
-    "title": "Shalat",
-    "subtitle": "Syarat · rukun · niat · sunnah",
-    "topics": [
-      {
-        "title": "Syarat sah shalat",
-        "intro": "Shalat sah bila semua syarat berikut terpenuhi.",
-        "steps": [
-          {"t": "Islam", "d": "Pelakunya seorang muslim."},
-          {"t": "Berakal", "d": "Tidak wajib bagi anak kecil yang belum mumayyiz dan orang gila."},
-          {"t": "Suci dari hadas dan najis", "d": "Berwudu, mandi wajib bila junub, dan badan-pakaian-tempat suci dari najis."},
-          {"t": "Menutup aurat", "d": "Pria: pusar sampai lutut. Wanita: seluruh badan kecuali wajah dan telapak tangan."},
-          {"t": "Menghadap kiblat", "d": "Menghadap Ka'bah di Makkah, bagi yang mampu."},
-          {"t": "Masuk waktu", "d": "Shalat dikerjakan setelah waktu masuk."}
-        ],
-        "note": "Bagi yang tidak mampu berdiri, boleh shalat sambil duduk, berbaring, atau dengan isyarat."
-      },
-      {
-        "title": "Rukun shalat (13)",
-        "intro": "Tiga belas rukun shalat menurut madzhab Syafi'i — shalat batal bila meninggalkan salah satunya.",
-        "steps": [
-          {"t": "1. Niat", "d": "Berniat shalat fardhu tertentu karena Allah Ta'ala."},
-          {"t": "2. Takbiratul ihram", "d": "Mengucap Allahu Akbar sambil berdiri bagi yang mampu."},
-          {"t": "3. Berdiri", "d": "Berdiri tegak pada takbir dan membaca Fatihah bagi yang mampu."},
-          {"t": "4. Membaca Al-Fatihah", "d": "Setiap rakaat, dengan tertib dan tanpa terpotong."},
-          {"t": "5. Ruku'", "d": "Membungkuk dengan tuma'ninah (tenang sejenak)."},
-          {"t": "6. I'tidal", "d": "Berdiri kembali dari ruku' dengan tuma'ninah."},
-          {"t": "7-8. Sujud dua kali", "d": "Sujud di atas tujuh anggota: dahi (dan hidung), kedua telapak tangan, kedua lutut, kedua ujung kaki."},
-          {"t": "9. Duduk antara dua sujud", "d": "Duduk sejenak dengan tuma'ninah di antara dua sujud."},
-          {"t": "10. Duduk akhir", "d": "Duduk pada rakaat terakhir untuk tasyahud."},
-          {"t": "11. Tasyahud akhir", "d": "Membaca tasyahud sambil duduk."},
-          {"t": "12. Shalawat Nabi", "d": "Membaca shalawat kepada Nabi Muhammad ﷺ."},
-          {"t": "13. Salam", "d": "Mengucap salam dengan menghadap ke kanan dan kiri."}
-        ],
-        "note": "Tertib adalah rukun ke-13: seluruh rukun dikerjakan berurutan."
-      },
-      {
-        "title": "Niat shalat lima waktu",
-        "intro": "Niat diucapkan dalam hati bersamaan takbiratul ihram.",
-        "steps": [
-          {"t": "Subuh", "d": "أُصَلِّي فَرْضَ الصُّبْحِ أَرْبَعَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Subuh empat rakaat karena Allah Ta'ala."},
-          {"t": "Zuhur", "d": "أُصَلِّي فَرْضَ الظُّهْرِ أَرْبَعَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Zuhur empat rakaat karena Allah Ta'ala."},
-          {"t": "Asar", "d": "أُصَلِّي فَرْضَ الْعَصْرِ أَرْبَعَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Asar empat rakaat karena Allah Ta'ala."},
-          {"t": "Magrib", "d": "أُصَلِّي فَرْضَ الْمَغْرِبِ ثَلَاثَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Magrib tiga rakaat karena Allah Ta'ala."},
-          {"t": "Isya", "d": "أُصَلِّي فَرْضَ الْعِشَاءِ أَرْبَعَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Isya empat rakaat karena Allah Ta'ala."}
-        ],
-        "note": "Niat boleh berbahasa Indonesia; yang utama keyakinan di hati."
-      },
-      {
-        "title": "Shalat sunnah rawatib",
-        "intro": "Dua belas rakaat rawatib muakkadah yang sangat dianjurkan mengiringi shalat fardhu.",
-        "steps": [
-          {"t": "Sebelum Subuh — 2 rakaat", "d": "Sunnah paling ditekankan di antara semua rawatib."},
-          {"t": "Sebelum Zuhur — 4 rakaat", "d": "Sunnah muakkadah, dikerjakan sebelum fardhu Zuhur."},
-          {"t": "Sesudah Zuhur — 2 rakaat", "d": "Rawatib sesudah Zuhur."},
-          {"t": "Sesudah Magrib — 2 rakaat", "d": "Rawatib sesudah Magrib."},
-          {"t": "Sesudah Isya — 2 rakaat", "d": "Rawatib sesudah Isya."}
-        ],
-        "note": "Dalam hadis riwayat Bukhari dan Muslim disebutkan rumah di surga bagi yang menjaga 12 rakaat rawatib ini."
-      },
-      {
-        "title": "Sujud sahwi",
-        "intro": "Sujud sahwi menggugurkan kekurangan akibat ragu atau lupa dalam shalat.",
-        "steps": [
-          {"t": "Kapan", "d": "Bila ragu jumlah rakaat, kurang atau lebih sujud karena lupa."},
-          {"t": "Sebelum salam", "d": "Bila kekurangan terjadi sebelum salam, langsung sujud sahwi lalu salam."},
-          {"t": "Sesudah salam", "d": "Bila ragu terjadi setelah salam, sujud sahwi setelah salam."}
-        ],
-        "note": "Tata caranya: duduk, membaca takbir, sujud dua kali, lalu salam."
-      }
-    ]
-  },
-  {
-    "id": "puasa",
-    "title": "Puasa",
-    "subtitle": "Ramadan · niat · sunnah",
-    "topics": [
-      {
-        "title": "Rukun puasa",
-        "intro": "Dua rukun puasa Ramadan.",
-        "steps": [
-          {"t": "Niat pada malam hari", "d": "Berniat puasa Ramadan sebelum terbit fajar; niat satu kali untuk sebulan tidak sah menurut Syafi'i."},
-          {"t": "Menahan diri", "d": "Tidak makan, minum, dan hal lain yang membatalkan sejak terbit fajar sampai terbenam matahari."}
-        ],
-        "note": "Puasa Ramadhan hukumnya wajib bagi setiap muslim yang mukalaf."
-      },
-      {
-        "title": "Niat puasa Ramadan",
-        "intro": "Niat diucapkan pada malam hari sebelum fajar.",
-        "steps": [
-          {"t": "Arab", "d": "نَوَيْتُ صَوْمَ غَدٍ عَنْ أَدَاءِ فَرْضِ شَهْرِ رَمَضَانَ هَذِهِ السَّنَةِ لِلَّهِ تَعَالَى"},
-          {"t": "Artinya", "d": "Aku berniat puasa esok hari menunaikan fardhu bulan Ramadan tahun ini karena Allah Ta'ala."}
-        ],
-        "note": "Boleh juga berbahasa Indonesia: 'Aku berniat puasa Ramadan esok hari karena Allah Ta'ala.'"
-      },
-      {
-        "title": "Sahur & berbuka",
-        "intro": "Adab yang diajarkan Nabi ﷺ.",
-        "steps": [
-          {"t": "Sahur", "d": "Makan sahur meskipun hanya segelas air; sahur termasuk berkah."},
-          {"t": "Menyegerakan berbuka", "d": "Berbuka seketika matahari terbenam."},
-          {"t": "Doa berbuka", "d": "اللَّهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ — Ya Allah, untuk-Mu aku berpuasa dan dengan rezeki-Mu aku berbuka."},
-          {"t": "Berbuka dengan yang manis", "d": "Sunnah berbuka dengan kurma atau air."}
-        ],
-        "note": "Menunda sahur hingga mendekati fajar termasuk sunah."
-      },
-      {
-        "title": "Yang membatalkan puasa",
-        "intro": "Perkara berikut membatalkan puasa bila dilakukan dengan sengaja.",
-        "steps": [
-          {"t": "Makan dan minum", "d": "Termasuk obat yang diminum."},
-          {"t": "Muntah dengan sengaja", "d": "Muntah yang disengaja membatalkan puasa."},
-          {"t": "Berhubungan suami-istri", "d": "Membatalkan puasa dan mewajibkan qadha serta kafarah."},
-          {"t": "Haid dan nifas", "d": "Bagi wanita, puasa batal dan wajib qadha."},
-          {"t": "Murtad", "d": "Membatalkan seluruh amal kebaikan."}
-        ],
-        "note": "Lupa makan atau minum tidak membatalkan puasa, karena Nabi ﷺ bersabda bahwa itu rezeki dari Allah."
-      },
-      {
-        "title": "Puasa sunnah",
-        "intro": "Puasa-puasa sunnah yang dianjurkan sepanjang tahun.",
-        "steps": [
-          {"t": "Senin & Kamis", "d": "Amalan yang paling dicintai Nabi ﷺ."},
-          {"t": "Ayyamul Bidh", "d": "Tanggal 13, 14, 15 setiap bulan Hijriah."},
-          {"t": "Enam hari Syawal", "d": "Berpuasa enam hari setelah Idulfitri, pahalanya seperti puasa setahun."},
-          {"t": "Arafah", "d": "Tanggal 9 Dzulhijjah, bagi yang tidak sedang berhaji."},
-          {"t": "Asyura", "d": "Tanggal 10 Muharam, disunahkan didahului puasa tanggal 9."}
-        ],
-        "note": "Puasa sunnah tidak wajib; yang utama menjaga yang fardhu terlebih dahulu."
-      }
-    ]
-  },
-  {
-    "id": "zakat",
-    "title": "Zakat",
-    "subtitle": "Fitrah · mal · nisab",
-    "topics": [
-      {
-        "title": "Zakat fitrah",
-        "intro": "Wajib atas setiap jiwa muslim menjelang Idulfitri.",
-        "steps": [
-          {"t": "Kadar", "d": "Satu sha' (± 2,5–3 kg) makanan pokok per jiwa."},
-          {"t": "Waktu", "d": "Dibayarkan sebelum shalat Id; boleh sejak awal Ramadan."}
-        ],
-        "note": "Kepala keluarga menanggung zakat fitrah seluruh anggota keluarganya."
-      },
-      {
-        "title": "Zakat mal",
-        "intro": "Zakat harta yang wajib dikeluarkan bila mencapai nisab dan haul.",
-        "steps": [
-          {"t": "Emas & perak", "d": "Nisab emas 85 gram; perak 595 gram; kadar 2,5% per tahun."},
-          {"t": "Pertanian", "d": "5% bila diairi (irigasi), 10% bila hanya hujan."},
-          {"t": "Perdagangan & penghasilan", "d": "2,5% bila mencapai nisab dan haul."}
-        ],
-        "note": "Nisab dan haul berbeda untuk tiap jenis harta; konsultasikan ke lembaga zakat setempat."
-      }
-    ]
-  },
-  {
-    "id": "haji",
-    "title": "Haji & Umrah",
-    "subtitle": "Rukun · rangkaian",
-    "topics": [
-      {
-        "title": "Rukun haji",
-        "intro": "Lima rukun haji yang harus ditunaikan.",
-        "steps": [
-          {"t": "Ihram", "d": "Niat haji dari miqat dengan mengenakan pakaian ihram."},
-          {"t": "Wukuf di Arafah", "d": "Berdiri di Arafah sejak tergelincir matahari tanggal 9 Dzulhijjah sampai terbenam."},
-          {"t": "Tawaf ifadhah", "d": "Mengelilingi Ka'bah tujuh putaran."},
-          {"t": "Sa'i", "d": "Berjalan antara Shafa dan Marwah tujuh kali."},
-          {"t": "Tahallul", "d": "Mencukur atau memendekkan rambut."}
-        ],
-        "note": "Wukuf di Arafah adalah puncak haji; tanpa wukuf, haji tidak sah."
-      },
-      {
-        "title": "Rangkaian haji",
-        "intro": "Ringkasan perjalanan ibadah haji.",
-        "steps": [
-          {"t": "8 Dzulhijjah", "d": "Berangkat ke Mina dan bermalam (mabit)."},
-          {"t": "9 Dzulhijjah", "d": "Wukuf di Arafah, lalu mabit di Muzdalifah."},
-          {"t": "10 Dzulhijjah", "d": "Melempar jumrah aqabah, menyembelih hewan, mencukur rambut, tawaf ifadhah."},
-          {"t": "11–13 Dzulhijjah", "d": "Melempar jumrah tiga hari berturut-turut dan mabit di Mina."},
-          {"t": "Perpisahan", "d": "Tawaf wada' sebelum meninggalkan Makkah."}
-        ],
-        "note": "Umrah rangkaiannya: ihram, tawaf, sa'i, dan tahallul."
-      }
-    ]
-  },
-  {
-    "id": "jenazah",
-    "title": "Jenazah",
-    "subtitle": "Empat kewajiban",
-    "topics": [
-      {
-        "title": "Empat kewajiban",
-        "intro": "Kewajiban muslim terhadap jenazah, hukumnya fardhu kifayah.",
-        "steps": [
-          {"t": "Memandikan", "d": "Memandikan jenazah dengan air dan bersih."},
-          {"t": "Mengkafani", "d": "Membungkus jenazah dengan kain kafan."},
-          {"t": "Menyalatkan", "d": "Shalat jenazah empat takbir."},
-          {"t": "Menguburkan", "d": "Menguburkan jenazah dengan benar."}
-        ],
-        "note": "Bila sebagian sudah menunaikannya, gugur kewajiban atas yang lain."
-      },
-      {
-        "title": "Shalat jenazah",
-        "intro": "Empat takbir dalam shalat jenazah.",
-        "steps": [
-          {"t": "Takbir pertama", "d": "Membaca Al-Fatihah."},
-          {"t": "Takbir kedua", "d": "Membaca shalawat kepada Nabi Muhammad ﷺ."},
-          {"t": "Takbir ketiga", "d": "Membaca doa untuk jenazah."},
-          {"t": "Takbir keempat", "d": "Membaca doa penutup, lalu salam."}
-        ],
-        "note": "Shalat jenazah dikerjakan sambil berdiri, tanpa ruku' dan sujud."
-      }
-    ]
-  }
+ {
+  "id": "thaharah",
+  "title": "Thaharah (Bersuci)",
+  "subtitle": "Wudu · tayamum · mandi wajib",
+  "topics": [
+   {
+    "title": "Wudu",
+    "intro": "Wudu adalah syarat sah shalat dan cara menghilangkan hadas kecil. Berikut enam rukun wudu menurut madzhab Syafi'i.",
+    "steps": [
+     {
+      "t": "Niat",
+      "d": "Berniat dalam hati menghilangkan hadas kecil karena Allah Ta'ala, diucapkan saat membasuh wajah."
+     },
+     {
+      "t": "Membasuh wajah",
+      "d": "Seluruh wajah: dari tempat tumbuh rambut sampai bawah dagu, dan dari daun telinga kiri ke kanan."
+     },
+     {
+      "t": "Membasuh kedua tangan sampai siku",
+      "d": "Tangan kanan lebih dahulu, lalu kiri, dan siku ikut terbasuh."
+     },
+     {
+      "t": "Mengusap sebagian kepala",
+      "d": "Diutamakan mengusap satu perempat bagian atas kepala dengan air."
+     },
+     {
+      "t": "Membasuh kedua kaki sampai mata kaki",
+      "d": "Kaki kanan lebih dahulu, lalu kiri, termasuk mata kaki."
+     },
+     {
+      "t": "Tertib",
+      "d": "Melaksanakan semua rukun berurutan sebagaimana di atas."
+     }
+    ],
+    "note": "Sunah wudu: membaca Bismillah, berkumur-kumur, menghidung, mengusap kedua telinga, dan membasuh setiap anggota tiga kali."
+   },
+   {
+    "title": "Tayamum",
+    "intro": "Tayamum menggantikan wudu ketika tidak menemukan air atau tidak mampu memakai air karena sakit.",
+    "steps": [
+     {
+      "t": "Niat",
+      "d": "Berniat mengganti wudu dengan tayamum karena Allah Ta'ala."
+     },
+     {
+      "t": "Memukul tanah",
+      "d": "Memukulkan kedua telapak tangan ke tanah yang suci satu kali."
+     },
+     {
+      "t": "Mengusap wajah",
+      "d": "Mengusap seluruh wajah dengan kedua tangan."
+     },
+     {
+      "t": "Mengusap tangan",
+      "d": "Mengusap tangan kanan lalu kiri sampai siku, dengan mengusap lagi ke tanah untuk tangan kiri."
+     }
+    ],
+    "note": "Debu yang dipakai harus suci dan berdebu, seperti tanah, batu, atau dinding berdebu."
+   },
+   {
+    "title": "Mandi wajib",
+    "intro": "Mandi wajib diwajibkan setelah junub, haid, nifas, dan selesai melahirkan.",
+    "steps": [
+     {
+      "t": "Niat",
+      "d": "Berniat menghilangkan hadas besar karena Allah Ta'ala."
+     },
+     {
+      "t": "Membasuh seluruh tubuh",
+      "d": "Meratakan air ke seluruh badan dari ujung rambut sampai ujung kaki."
+     },
+     {
+      "t": "Meratakan air ke lipatan",
+      "d": "Memastikan air sampai ke lipatan dan akar rambut."
+     }
+    ],
+    "note": "Bila waktu sempit, minimal meratakan air ke seluruh tubuh dengan satu niat."
+   }
+  ]
+ },
+ {
+  "id": "shalat",
+  "title": "Shalat",
+  "subtitle": "Syarat · rukun · niat · sunnah",
+  "topics": [
+   {
+    "title": "Syarat sah shalat",
+    "intro": "Shalat sah bila semua syarat berikut terpenuhi.",
+    "steps": [
+     {
+      "t": "Islam",
+      "d": "Pelakunya seorang muslim."
+     },
+     {
+      "t": "Berakal",
+      "d": "Tidak wajib bagi anak kecil yang belum mumayyiz dan orang gila."
+     },
+     {
+      "t": "Suci dari hadas dan najis",
+      "d": "Berwudu, mandi wajib bila junub, dan badan-pakaian-tempat suci dari najis."
+     },
+     {
+      "t": "Menutup aurat",
+      "d": "Pria: pusar sampai lutut. Wanita: seluruh badan kecuali wajah dan telapak tangan."
+     },
+     {
+      "t": "Menghadap kiblat",
+      "d": "Menghadap Ka'bah di Makkah, bagi yang mampu."
+     },
+     {
+      "t": "Masuk waktu",
+      "d": "Shalat dikerjakan setelah waktu masuk."
+     }
+    ],
+    "note": "Bagi yang tidak mampu berdiri, boleh shalat sambil duduk, berbaring, atau dengan isyarat."
+   },
+   {
+    "title": "Rukun shalat (13)",
+    "intro": "Tiga belas rukun shalat menurut madzhab Syafi'i — shalat batal bila meninggalkan salah satunya.",
+    "steps": [
+     {
+      "t": "1. Niat",
+      "d": "Berniat shalat fardhu tertentu karena Allah Ta'ala."
+     },
+     {
+      "t": "2. Takbiratul ihram",
+      "d": "Mengucap Allahu Akbar sambil berdiri bagi yang mampu."
+     },
+     {
+      "t": "3. Berdiri",
+      "d": "Berdiri tegak pada takbir dan membaca Fatihah bagi yang mampu."
+     },
+     {
+      "t": "4. Membaca Al-Fatihah",
+      "d": "Setiap rakaat, dengan tertib dan tanpa terpotong."
+     },
+     {
+      "t": "5. Ruku'",
+      "d": "Membungkuk dengan tuma'ninah (tenang sejenak)."
+     },
+     {
+      "t": "6. I'tidal",
+      "d": "Berdiri kembali dari ruku' dengan tuma'ninah."
+     },
+     {
+      "t": "7-8. Sujud dua kali",
+      "d": "Sujud di atas tujuh anggota: dahi (dan hidung), kedua telapak tangan, kedua lutut, kedua ujung kaki."
+     },
+     {
+      "t": "9. Duduk antara dua sujud",
+      "d": "Duduk sejenak dengan tuma'ninah di antara dua sujud."
+     },
+     {
+      "t": "10. Duduk akhir",
+      "d": "Duduk pada rakaat terakhir untuk tasyahud."
+     },
+     {
+      "t": "11. Tasyahud akhir",
+      "d": "Membaca tasyahud sambil duduk."
+     },
+     {
+      "t": "12. Shalawat Nabi",
+      "d": "Membaca shalawat kepada Nabi Muhammad ﷺ."
+     },
+     {
+      "t": "13. Salam",
+      "d": "Mengucap salam dengan menghadap ke kanan dan kiri."
+     }
+    ],
+    "note": "Tertib adalah rukun ke-13: seluruh rukun dikerjakan berurutan."
+   },
+   {
+    "title": "Niat shalat lima waktu",
+    "intro": "Niat diucapkan dalam hati bersamaan takbiratul ihram.",
+    "steps": [
+     {
+      "t": "Subuh",
+      "d": "أُصَلِّي فَرْضَ الصُّبْحِ أَرْبَعَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Subuh empat rakaat karena Allah Ta'ala."
+     },
+     {
+      "t": "Zuhur",
+      "d": "أُصَلِّي فَرْضَ الظُّهْرِ أَرْبَعَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Zuhur empat rakaat karena Allah Ta'ala."
+     },
+     {
+      "t": "Asar",
+      "d": "أُصَلِّي فَرْضَ الْعَصْرِ أَرْبَعَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Asar empat rakaat karena Allah Ta'ala."
+     },
+     {
+      "t": "Magrib",
+      "d": "أُصَلِّي فَرْضَ الْمَغْرِبِ ثَلَاثَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Magrib tiga rakaat karena Allah Ta'ala."
+     },
+     {
+      "t": "Isya",
+      "d": "أُصَلِّي فَرْضَ الْعِشَاءِ أَرْبَعَ رَكَعَاتٍ لِلَّهِ تَعَالَى — Aku berniat shalat fardhu Isya empat rakaat karena Allah Ta'ala."
+     }
+    ],
+    "note": "Niat boleh berbahasa Indonesia; yang utama keyakinan di hati."
+   },
+   {
+    "title": "Shalat sunnah rawatib",
+    "intro": "Dua belas rakaat rawatib muakkadah yang sangat dianjurkan mengiringi shalat fardhu.",
+    "steps": [
+     {
+      "t": "Sebelum Subuh — 2 rakaat",
+      "d": "Sunnah paling ditekankan di antara semua rawatib."
+     },
+     {
+      "t": "Sebelum Zuhur — 4 rakaat",
+      "d": "Sunnah muakkadah, dikerjakan sebelum fardhu Zuhur."
+     },
+     {
+      "t": "Sesudah Zuhur — 2 rakaat",
+      "d": "Rawatib sesudah Zuhur."
+     },
+     {
+      "t": "Sesudah Magrib — 2 rakaat",
+      "d": "Rawatib sesudah Magrib."
+     },
+     {
+      "t": "Sesudah Isya — 2 rakaat",
+      "d": "Rawatib sesudah Isya."
+     }
+    ],
+    "note": "Dalam hadis riwayat Bukhari dan Muslim disebutkan rumah di surga bagi yang menjaga 12 rakaat rawatib ini."
+   },
+   {
+    "title": "Sujud sahwi",
+    "intro": "Sujud sahwi menggugurkan kekurangan akibat ragu atau lupa dalam shalat.",
+    "steps": [
+     {
+      "t": "Kapan",
+      "d": "Bila ragu jumlah rakaat, kurang atau lebih sujud karena lupa."
+     },
+     {
+      "t": "Sebelum salam",
+      "d": "Bila kekurangan terjadi sebelum salam, langsung sujud sahwi lalu salam."
+     },
+     {
+      "t": "Sesudah salam",
+      "d": "Bila ragu terjadi setelah salam, sujud sahwi setelah salam."
+     }
+    ],
+    "note": "Tata caranya: duduk, membaca takbir, sujud dua kali, lalu salam."
+   }
+  ]
+ },
+ {
+  "id": "puasa",
+  "title": "Puasa",
+  "subtitle": "Ramadan · niat · sunnah",
+  "topics": [
+   {
+    "title": "Rukun puasa",
+    "intro": "Dua rukun puasa Ramadan.",
+    "steps": [
+     {
+      "t": "Niat pada malam hari",
+      "d": "Berniat puasa Ramadan sebelum terbit fajar; niat satu kali untuk sebulan tidak sah menurut Syafi'i."
+     },
+     {
+      "t": "Menahan diri",
+      "d": "Tidak makan, minum, dan hal lain yang membatalkan sejak terbit fajar sampai terbenam matahari."
+     }
+    ],
+    "note": "Puasa Ramadhan hukumnya wajib bagi setiap muslim yang mukalaf."
+   },
+   {
+    "title": "Niat puasa Ramadan",
+    "intro": "Niat diucapkan pada malam hari sebelum fajar.",
+    "steps": [
+     {
+      "t": "Arab",
+      "d": "نَوَيْتُ صَوْمَ غَدٍ عَنْ أَدَاءِ فَرْضِ شَهْرِ رَمَضَانَ هَذِهِ السَّنَةِ لِلَّهِ تَعَالَى"
+     },
+     {
+      "t": "Artinya",
+      "d": "Aku berniat puasa esok hari menunaikan fardhu bulan Ramadan tahun ini karena Allah Ta'ala."
+     }
+    ],
+    "note": "Boleh juga berbahasa Indonesia: 'Aku berniat puasa Ramadan esok hari karena Allah Ta'ala.'"
+   },
+   {
+    "title": "Sahur & berbuka",
+    "intro": "Adab yang diajarkan Nabi ﷺ.",
+    "steps": [
+     {
+      "t": "Sahur",
+      "d": "Makan sahur meskipun hanya segelas air; sahur termasuk berkah."
+     },
+     {
+      "t": "Menyegerakan berbuka",
+      "d": "Berbuka seketika matahari terbenam."
+     },
+     {
+      "t": "Doa berbuka",
+      "d": "اللَّهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ — Ya Allah, untuk-Mu aku berpuasa dan dengan rezeki-Mu aku berbuka."
+     },
+     {
+      "t": "Berbuka dengan yang manis",
+      "d": "Sunnah berbuka dengan kurma atau air."
+     }
+    ],
+    "note": "Menunda sahur hingga mendekati fajar termasuk sunah."
+   },
+   {
+    "title": "Yang membatalkan puasa",
+    "intro": "Perkara berikut membatalkan puasa bila dilakukan dengan sengaja.",
+    "steps": [
+     {
+      "t": "Makan dan minum",
+      "d": "Termasuk obat yang diminum."
+     },
+     {
+      "t": "Muntah dengan sengaja",
+      "d": "Muntah yang disengaja membatalkan puasa."
+     },
+     {
+      "t": "Berhubungan suami-istri",
+      "d": "Membatalkan puasa dan mewajibkan qadha serta kafarah."
+     },
+     {
+      "t": "Haid dan nifas",
+      "d": "Bagi wanita, puasa batal dan wajib qadha."
+     },
+     {
+      "t": "Murtad",
+      "d": "Membatalkan seluruh amal kebaikan."
+     }
+    ],
+    "note": "Lupa makan atau minum tidak membatalkan puasa, karena Nabi ﷺ bersabda bahwa itu rezeki dari Allah."
+   },
+   {
+    "title": "Puasa sunnah",
+    "intro": "Puasa-puasa sunnah yang dianjurkan sepanjang tahun.",
+    "steps": [
+     {
+      "t": "Senin & Kamis",
+      "d": "Amalan yang paling dicintai Nabi ﷺ."
+     },
+     {
+      "t": "Ayyamul Bidh",
+      "d": "Tanggal 13, 14, 15 setiap bulan Hijriah."
+     },
+     {
+      "t": "Enam hari Syawal",
+      "d": "Berpuasa enam hari setelah Idulfitri, pahalanya seperti puasa setahun."
+     },
+     {
+      "t": "Arafah",
+      "d": "Tanggal 9 Dzulhijjah, bagi yang tidak sedang berhaji."
+     },
+     {
+      "t": "Asyura",
+      "d": "Tanggal 10 Muharam, disunahkan didahului puasa tanggal 9."
+     }
+    ],
+    "note": "Puasa sunnah tidak wajib; yang utama menjaga yang fardhu terlebih dahulu."
+   }
+  ]
+ },
+ {
+  "id": "zakat",
+  "title": "Zakat",
+  "subtitle": "Fitrah · mal · nisab",
+  "topics": [
+   {
+    "title": "Zakat fitrah",
+    "intro": "Wajib atas setiap jiwa muslim menjelang Idulfitri.",
+    "steps": [
+     {
+      "t": "Kadar",
+      "d": "Satu sha' (± 2,5–3 kg) makanan pokok per jiwa."
+     },
+     {
+      "t": "Waktu",
+      "d": "Dibayarkan sebelum shalat Id; boleh sejak awal Ramadan."
+     }
+    ],
+    "note": "Kepala keluarga menanggung zakat fitrah seluruh anggota keluarganya."
+   },
+   {
+    "title": "Zakat mal",
+    "intro": "Zakat harta yang wajib dikeluarkan bila mencapai nisab dan haul.",
+    "steps": [
+     {
+      "t": "Emas & perak",
+      "d": "Nisab emas 85 gram; perak 595 gram; kadar 2,5% per tahun."
+     },
+     {
+      "t": "Pertanian",
+      "d": "5% bila diairi (irigasi), 10% bila hanya hujan."
+     },
+     {
+      "t": "Perdagangan & penghasilan",
+      "d": "2,5% bila mencapai nisab dan haul."
+     }
+    ],
+    "note": "Nisab dan haul berbeda untuk tiap jenis harta; konsultasikan ke lembaga zakat setempat."
+   }
+  ]
+ },
+ {
+  "id": "haji",
+  "title": "Haji & Umrah",
+  "subtitle": "Rukun · rangkaian",
+  "topics": [
+   {
+    "title": "Rukun haji",
+    "intro": "Lima rukun haji yang harus ditunaikan.",
+    "steps": [
+     {
+      "t": "Ihram",
+      "d": "Niat haji dari miqat dengan mengenakan pakaian ihram."
+     },
+     {
+      "t": "Wukuf di Arafah",
+      "d": "Berdiri di Arafah sejak tergelincir matahari tanggal 9 Dzulhijjah sampai terbenam."
+     },
+     {
+      "t": "Tawaf ifadhah",
+      "d": "Mengelilingi Ka'bah tujuh putaran."
+     },
+     {
+      "t": "Sa'i",
+      "d": "Berjalan antara Shafa dan Marwah tujuh kali."
+     },
+     {
+      "t": "Tahallul",
+      "d": "Mencukur atau memendekkan rambut."
+     }
+    ],
+    "note": "Wukuf di Arafah adalah puncak haji; tanpa wukuf, haji tidak sah."
+   },
+   {
+    "title": "Rangkaian haji",
+    "intro": "Ringkasan perjalanan ibadah haji.",
+    "steps": [
+     {
+      "t": "8 Dzulhijjah",
+      "d": "Berangkat ke Mina dan bermalam (mabit)."
+     },
+     {
+      "t": "9 Dzulhijjah",
+      "d": "Wukuf di Arafah, lalu mabit di Muzdalifah."
+     },
+     {
+      "t": "10 Dzulhijjah",
+      "d": "Melempar jumrah aqabah, menyembelih hewan, mencukur rambut, tawaf ifadhah."
+     },
+     {
+      "t": "11–13 Dzulhijjah",
+      "d": "Melempar jumrah tiga hari berturut-turut dan mabit di Mina."
+     },
+     {
+      "t": "Perpisahan",
+      "d": "Tawaf wada' sebelum meninggalkan Makkah."
+     }
+    ],
+    "note": "Umrah rangkaiannya: ihram, tawaf, sa'i, dan tahallul."
+   }
+  ]
+ },
+ {
+  "id": "jenazah",
+  "title": "Jenazah",
+  "subtitle": "Empat kewajiban",
+  "topics": [
+   {
+    "title": "Empat kewajiban",
+    "intro": "Kewajiban muslim terhadap jenazah, hukumnya fardhu kifayah.",
+    "steps": [
+     {
+      "t": "Memandikan",
+      "d": "Memandikan jenazah dengan air dan bersih."
+     },
+     {
+      "t": "Mengkafani",
+      "d": "Membungkus jenazah dengan kain kafan."
+     },
+     {
+      "t": "Menyalatkan",
+      "d": "Shalat jenazah empat takbir."
+     },
+     {
+      "t": "Menguburkan",
+      "d": "Menguburkan jenazah dengan benar."
+     }
+    ],
+    "note": "Bila sebagian sudah menunaikannya, gugur kewajiban atas yang lain."
+   },
+   {
+    "title": "Shalat jenazah",
+    "intro": "Empat takbir dalam shalat jenazah.",
+    "steps": [
+     {
+      "t": "Takbir pertama",
+      "d": "Membaca Al-Fatihah."
+     },
+     {
+      "t": "Takbir kedua",
+      "d": "Membaca shalawat kepada Nabi Muhammad ﷺ."
+     },
+     {
+      "t": "Takbir ketiga",
+      "d": "Membaca doa untuk jenazah."
+     },
+     {
+      "t": "Takbir keempat",
+      "d": "Membaca doa penutup, lalu salam."
+     }
+    ],
+    "note": "Shalat jenazah dikerjakan sambil berdiri, tanpa ruku' dan sujud."
+   }
+  ]
+ },
+ {
+  "id": "akidah",
+  "title": "Rukun Islam & Iman",
+  "subtitle": "Fondasi akidah Ahlus Sunnah",
+  "topics": [
+   {
+    "title": "Rukun Islam (Lima)",
+    "intro": "Rukun Islam adalah lima amalan pokok yang menjadi tiang agama. Rasulullah shallallahu 'alaihi wasallam bersabda: \"Islam dibangun di atas lima perkara.\" (HR Bukhari no. 8 dan Muslim no. 16)",
+    "steps": [
+     {
+      "t": "Syahadat",
+      "d": "Pengakuan: tiada Tuhan selain Allah dan Muhammad adalah utusan Allah. Inilah pintu masuk Islam."
+     },
+     {
+      "t": "Salat lima waktu",
+      "d": "Subuh, Zuhur, Asar, Magrib, dan Isya — berdasarkan waktu dan cara yang telah ditetapkan."
+     },
+     {
+      "t": "Zakat",
+      "d": "Membersihkan harta dengan mengeluarkan zakat bagi yang mencapai nisab, untuk mustahik."
+     },
+     {
+      "t": "Puasa Ramadan",
+      "d": "Menahan diri dari makan, minum, dan hubungan suami-istri sejak terbit fajar hingga terbenam matahari selama bulan Ramadan."
+     },
+     {
+      "t": "Haji ke Baitullah",
+      "d": "Wajib sekali seumur hidup bagi yang mampu secara fisik dan biaya."
+     }
+    ],
+    "note": "Rukun Islam diriwayatkan dalam hadits Jibril (HR Muslim no. 8) dan hadits Ibn Umar (HR Bukhari & Muslim)."
+   },
+   {
+    "title": "Rukun Iman (Enam)",
+    "intro": "Rukun iman adalah kepercayaan pokok yang diyakini dengan hati. Dasarnya ayat Al-Qur'an: QS Al-Baqarah (2): 177 dan QS An-Nisa (4): 136.",
+    "steps": [
+     {
+      "t": "Iman kepada Allah",
+      "d": "Mengesakan Allah dalam ubudiyah, meyakini nama-nama dan sifat-sifat-Nya yang sempurna, serta meyakini Allah Pencipta seluruh alam."
+     },
+     {
+      "t": "Iman kepada malaikat",
+      "d": "Malaikat makhluk cahaya yang tidak menyalahi perintah Allah; antara lain Jibril, Mikail, Israfil, Munkar-Nakir, Raqib-Atid, Malik (penjaga neraka) dan Ridwan (penjaga surga)."
+     },
+     {
+      "t": "Iman kepada kitab-kitab",
+      "d": "Taurat, Zabur, Injil, Shuhuf, dan Al-Qur'an. Al-Qur'an adalah kitab terakhir yang menggantikan kitab-kitab sebelumnya."
+     },
+     {
+      "t": "Iman kepada rasul-rasul",
+      "d": "Dari Nabi Nuh hingga Nabi Muhammad — utusan terakhir dan penutup para nabi, disyariatkan kepada seluruh manusia dan jin."
+     },
+     {
+      "t": "Iman kepada hari akhir",
+      "d": "Hari pembalasan: kiamat, dibangkitkan, dihisab, diberi amal (surga atau neraka)."
+     },
+     {
+      "t": "Iman kepada qada & qadar",
+      "d": "Meyakini Allah mengetahui segala sesuatu, semua telah tertulis di Lauhul Mahfuzh, dan segala kejadian atas kehendak-Nya."
+     }
+    ],
+    "note": "Enam rukun iman diriwayatkan dalam hadits Jibril (HR Muslim no. 8)."
+   },
+   {
+    "title": " Tauhid: Hikmahnya bagi Hidup",
+    "intro": "Tauhid adalah dasar semua amal. Sebelum beramal, akidah harus benar dahulu: menyembah Allah dengan cara yang Dia ridhai, bukan dengan cara yang diada-adakan.",
+    "steps": [
+     {
+      "t": "Tauhid rububiyah",
+      "d": "Meyakini Allah satu-satunya pencipta, pemberi rezeki, dan pengatur seluruh alam."
+     },
+     {
+      "t": "Tauhid uluhiyah",
+      "d": "Mengesakan Allah dalam ibadah: doa, harap, takut, tawakal hanya kepada Allah. Inilah panggilan seluruh nabi (QS Al-Baqarah 2: 21, QS Adz-Dzariyat 51: 56)."
+     },
+     {
+      "t": "Tauhid asma wa sifat",
+      "d": "Menetapkan nama dan sifat Allah sebagaimana Dia dan Rasul-Nya menetapkannya, tanpa menyerupakan Allah dengan makhluk."
+     }
+    ],
+    "note": "Syirik (menyekutukan Allah) adalah dosa yang tidak diampuni tanpa tobat (QS An-Nisa 4: 48, 116)."
+   }
+  ]
+ },
+ {
+  "id": "muallaf",
+  "title": "Cara Masuk Islam",
+  "subtitle": "Panduan syahadat bagi muallaf",
+  "topics": [
+   {
+    "title": "Langkah Menjadi Muslim",
+    "intro": "Masuk Islam tidak butuh perantara: cukup mengucapkan dua kalimat syahadat dengan ikhlas, memahami maknanya, dan meyakininya dengan hati. Idealnya di hadapan saksi agar mudah urusan dokumen, tetapi sah di sisi Allah bahkan bila sendirian.",
+    "steps": [
+     {
+      "t": "1. Bersuci (mandi)",
+      "d": "Mandi dengan air suci, membersihkan seluruh tubuh dan pakaian. Bila tidak ada air, tayamum dulu (QS Al-Maidah 5: 6)."
+     },
+     {
+      "t": "2. Mengucap syahadat",
+      "d": "Ucapkan: \"Asyhadu alla ilaha illallah, wa asyhadu anna Muhammadan rasulullah\" — Aku bersaksi tiada Tuhan selain Allah dan Aku bersaksi Muhammad adalah utusan Allah."
+     },
+     {
+      "t": "3. Memahami maknanya",
+      "d": "Ikrar ini berarti meninggalkan segala penyembahan selain Allah, dan meneladani cara ibadah Nabi Muhammad shallallahu 'alaihi wasallam."
+     },
+     {
+      "t": "4. Belajar salat",
+      "d": "Salat lima waktu adalah kewajiban pertama setelah syahadat. Pelajari perlahan — gunakan menu Belajar > Panduan Bergambar di aplikasi ini."
+     },
+     {
+      "t": "5. Tetap semangat",
+      "d": "Ilmu diambil sedikit demi sedikit, amal dijaga istiqamah. \"Sesungguhnya amalan yang paling Allah cintai adalah yang berkesinambungan walaupun sedikit.\" (HR Bukhari no. 6464)"
+     }
+    ],
+    "note": "Setelah syahadat, dosa-dosa lampau diampuni (HR Muslim no. 121). Nasihat dan pendampingan tetap disarankan: hubungi kiyai atau komunitas muallaf terdekat."
+   },
+   {
+    "title": "Amalan Awal untuk Muallaf",
+    "intro": "Amalan dasar yang bisa langsung dipraktikkan sejak hari pertama masuk Islam, dengan pelan-pelan dan konsisten.",
+    "steps": [
+     {
+      "t": "Baca basmalah & hamdalah",
+      "d": "Membaca \"Bismillah\" sebelum makan dan \"Alhamdulillah\" sesudahnya."
+     },
+     {
+      "t": "Belajar Al-Fatihah",
+      "d": "Surah pembuka salat. Menu Iqra di aplikasi ini mengajarkan huruf demi huruf dengan tahapan belajar."
+     },
+     {
+      "t": "Membaca Al-Qur'an",
+      "d": "Mulai dari juz 30 (surah pendek). Fitur Murottal dan terjemahan membantu mendengarkan sekaligus memahami."
+     },
+     {
+      "t": "Makan & minum dengan tangan kanan",
+      "d": "Duduk, tangan kanan, bismillah — adab harian yang mudah langsung diamalkan."
+     },
+     {
+      "t": "Menyapa dengan salam",
+      "d": "\"Assalamu'alaikum warahmatullah\" — doa bagi orang yang disapa."
+     }
+    ],
+    "note": "Jangan biarkan keluarga terganggu: sampaikan keputusan dengan cara yang lembut, dan tunjukkan Islam melalui akhlak."
+   }
+  ]
+ },
+ {
+  "id": "akhlak",
+  "title": "Akhlak & Toleransi",
+  "subtitle": "Adab harian dan hubungan sesama",
+  "topics": [
+   {
+    "title": "Akhlak kepada Sesama",
+    "intro": "Rasulullah shallallahu 'alaihi wasallam bersabda: \"Aku hanya diutus untuk menyempurnakan akhlak yang mulia.\" (HR Ahmad, sahih menurut Syaikh Syu'aib Arnauth). Imam Malik berkata: akhlak itu bagian terbesar agama.",
+    "steps": [
+     {
+      "t": "Jujur (shidq)",
+      "d": "Berbicara benar dan menepati janji. Kejujuran membawa ke kebaikan, dan kebaikan membawa ke surga (HR Bukhari no. 6094)."
+     },
+     {
+      "t": "Tidak menyakiti",
+      "d": "\"Muslim adalah orang yang manusia selamat dari lisannya dan tangannya.\" (HR Bukhari no. 10)."
+     },
+     {
+      "t": "Menghormati orang tua",
+      "d": "Birrul walidain wajib sepanjang hidup, bahkan orang tua yang masih non-muslim tetap dihormati dan dibantu (QS Luqman 31: 15)."
+     },
+     {
+      "t": "Menjaga tetangga",
+      "d": "Nabi bersabda: \"Jibril terus berwasiat agar aku memperhatikan tetangga, sampai aku mengira ia akan mewariskannya.\" (HR Bukhari no. 6014). Tetap baik kepada tetangga non-muslim."
+     },
+     {
+      "t": "Memaafkan",
+      "d": "\"Marilah kalian bertukar hadiah, karena ia menghilangkan kebencian di hati.\" Berlapang dada menjaga hati tetap bersih."
+     }
+    ],
+    "note": "Akhlak menjadi ukuran iman terbaik seorang hamba: \"Orang yang paling sempurna imannya adalah yang paling baik akhlaknya.\" (HR Bukhari dalam Adabul Mufrad no. 468)"
+   },
+   {
+    "title": "Toleransi dengan Non-Muslim",
+    "intro": "Islam memerintahkan keadilan dan kebaikan kepada semua manusia yang tidak memusuhi, sekaligus membatasi persaudaraan akidah hanya untuk mukmin. Dua hal ini berjalan bersama.",
+    "steps": [
+     {
+      "t": "Berbuat baik (ihsan)",
+      "d": "\"Allah tidak melarang kalian berbuat baik dan berlaku adil kepada orang yang tidak memusuhi kalian dalam agama...\" (QS Al-Mumtahanah 60: 8)."
+     },
+     {
+      "t": "Adil kepada semua",
+      "d": "\"...janganlah kebencian terhadap suatu kaum mendorong kalian berlaku tidak adil. Berlaku adillah, karena adil lebih dekat kepada takwa.\" (QS Al-Maidah 5: 8)."
+     },
+     {
+      "t": "Tidak memaksa agama",
+      "d": "\"Tidak ada paksaan dalam (memasukkan) agama.\" (QS Al-Baqarah 2: 256). Dakwah dengan hikmah dan nasihat yang baik (QS An-Nahl 16: 125)."
+     },
+     {
+      "t": "Menghormati pemeluk kitab",
+      "d": "Ahli kitab (Kristen, Yahudi) dihormati sebagai pemeluk kitab; dialog dilakukan dengan cara yang baik (QS Ali 'Imran 3: 64)."
+     },
+     {
+      "t": "Menjaga hati dari fanatik buta",
+      "d": "Cinta tanah air dan menghormati kebinekaan tidak bertentangan dengan tauhid, selama tidak sampai menyembah selain Allah."
+     }
+    ],
+    "note": "Sejarah membuktikan: ketika Nabi memasuki Makkah, beliau memaafkan para musuh; ketika di Thaif dilumuri batu pun beliau berdoa kebaikan bagi mereka (HR Bukhari no. 3231)."
+   },
+   {
+    "title": "Adab Sehari-hari",
+    "intro": "Amalan kecil yang menenangkan hari dan menjadi sumber pahala terus-menerus.",
+    "steps": [
+     {
+      "t": "Bersiap sebelum tidur",
+      "d": "Baca ayat Kursi, tiup kedua telapak tangan lalu usapkan ke badan setelah membaca Al-Ikhlas, Al-Falaq, An-Nas (HR Bukhari no. 5017)."
+     },
+     {
+      "t": "Bangun malam",
+      "d": "Salat malam (tahajud) adalah kebanggaan orang mukmin; minimal dua rakaat sebelum subuh (dua sunah qabliyah subuh)."
+     },
+     {
+      "t": "Menuntut ilmu",
+      "d": "\"Barangsiapa menempuh jalan untuk mencari ilmu, Allah mudahkan baginya jalan ke surga.\" (HR Muslim no. 2699)."
+     },
+     {
+      "t": "Menjaga lisan & media sosial",
+      "d": "Ghibah di dunia nyata maupun online sama haramnya. Jika tidak bisa berkata baik, lebih baik diam (HR Bukhari no. 6018)."
+     },
+     {
+      "t": "Bersyukur",
+      "d": "Mengucap Alhamdulillah atas nikmat, minimal pada pagi, sore, dan sebelum tidur (QS Ibrahim 14: 7)."
+     }
+    ],
+    "note": "Mulailah dari satu adab yang diistiqamahi, kemudian tambah perlahan. Perubahan terbaik adalah yang bertahap dan bertahan."
+   }
+  ]
+ }
 ]

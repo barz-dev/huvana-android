@@ -18,15 +18,16 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         val reciter = inputData.getInt(KEY_RECITER, 0)
         val count = inputData.getInt(KEY_COUNT, 0)
         val name = inputData.getString(KEY_NAME).orEmpty()
+        val silent = inputData.getBoolean(KEY_SILENT, false)
         if (surah !in 1..114 || reciter <= 0 || count <= 0) return Result.failure()
         return try {
-            download(surah, reciter, count, name)
+            download(surah, reciter, count, name, silent)
             Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Throwable) { if (runAttemptCount < 3) Result.retry() else Result.failure() }
     }
 
-    private suspend fun download(surah: Int, reciter: Int, count: Int, name: String) {
+    private suspend fun download(surah: Int, reciter: Int, count: Int, name: String, silent: Boolean) {
         val list = QuranApi.ayahAudioList(reciter, surah).associateBy { it.ayahNumber }
         if ((1..count).any { it !in list }) throw IOException("Audio tidak lengkap")
         val dir = SurahAudioPlayer.audioDir(applicationContext)
@@ -61,10 +62,18 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                     } finally { conn.disconnect(); temp.delete() }
                     val progress = ayah * 100 / count
                     setProgress(workDataOf("progress" to progress, KEY_SURAH to surah))
-                    NotificationCenter.notifyDownload(applicationContext, "Surah $name", progress)
+                    if (!silent) {
+                        NotificationCenter.notifyDownload(applicationContext, "Surah $name", progress)
+                    }
                 }
                 SurahAudioPlayer.downloadMarker(applicationContext, surah, reciter).writeText(count.toString())
-                NotificationCenter.notifyDownload(applicationContext, "Surah $name selesai", 100, done = true)
+                // Laporan progres agregat unduhan offline (dipakai Pengaturan).
+                if (silent) {
+                    val done = QuranOfflineManager.downloadedSurahCount(applicationContext, reciter)
+                    AppPreferences(applicationContext).updateQuranOfflineProgress(done * 100 / 114)
+                } else {
+                    NotificationCenter.notifyDownload(applicationContext, "Surah $name selesai", 100, done = true)
+                }
             } catch (t: Throwable) { throw t }
         }
     }
@@ -74,9 +83,10 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         const val TAG_PREFIX = "huvana_audio_surah_"
         const val QUEUE_TAG = "huvana_audio_download"
         const val KEY_SURAH = "surah"
-        private const val KEY_RECITER = "reciter"
-        private const val KEY_COUNT = "count"
-        private const val KEY_NAME = "name"
+        const val KEY_RECITER = "reciter"
+        const val KEY_COUNT = "count"
+        const val KEY_NAME = "name"
+        const val KEY_SILENT = "silent"
 
         fun enqueue(context: Context, surah: Int, name: String, count: Int, reciter: Int, wifiOnly: Boolean) {
             val constraints = Constraints.Builder().setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build()

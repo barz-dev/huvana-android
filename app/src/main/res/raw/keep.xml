@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Raw audio diakses dinamis (getIdentifier) di Panduan Bergambar, jadi
+     resource shrinker jangan membuangnya. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/fatihah_1,@raw/fatihah_2,@raw/fatihah_3,@raw/fatihah_4,@raw/fatihah_5,@raw/fatihah_6,@raw/fatihah_7,@raw/adhan,@raw/imsak_alarm,@raw/iftar_ding,@raw/huvana_chime,@raw/tasbih_beep,@raw/tasbih_click,@raw/tasbih_ding,@raw/tasbih_kling,@raw/tasbih_tak,@raw/tasbih_water" />

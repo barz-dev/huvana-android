@@ -1,5 +1,6 @@
 package com.huvana.app.data
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
@@ -89,10 +90,17 @@ class AdhanAlarmActivity : ComponentActivity() {
         val city = intent.getStringExtra(EXTRA_CITY) ?: ""
         val timeLabel = intent.getStringExtra(EXTRA_TIME_LABEL) ?: ""
         val test = intent.getBooleanExtra(EXTRA_TEST, false)
+        val kind = intent.getStringExtra(EXTRA_KIND) ?: KIND_ADHAN
         val prefs = AppPreferences(applicationContext)
 
+        if (intent.action == ACTION_STOP_ALARM) {
+            stopAdhan()
+            finishAndRemoveTask()
+            return
+        }
+
         if (!test) {
-            playAdhan()
+            playAlarmSound(kind)
         }
 
         setContent {
@@ -103,13 +111,23 @@ class AdhanAlarmActivity : ComponentActivity() {
                     city = city,
                     timeLabel = timeLabel,
                     test = test,
+                    kind = kind,
                     onDismiss = { dismissAlarm() }
                 )
             }
         }
     }
 
-    private fun playAdhan() {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == ACTION_STOP_ALARM) {
+            stopAdhan()
+            finishAndRemoveTask()
+        }
+    }
+
+    private fun playAlarmSound(kind: String) {
         stopAdhan()
         player = MediaPlayer().apply {
             setAudioAttributes(
@@ -118,10 +136,14 @@ class AdhanAlarmActivity : ComponentActivity() {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
-            val adhanUri =
-                android.net.Uri.parse("android.resource://${applicationContext.packageName}/${R.raw.adhan}")
-            setDataSource(applicationContext, adhanUri)
-            isLooping = false
+            val soundRes = when (kind) {
+                KIND_IMSAK -> R.raw.imsak_alarm
+                KIND_IFTAR -> R.raw.iftar_ding
+                else -> R.raw.adhan
+            }
+            val soundUri = android.net.Uri.parse("android.resource://${applicationContext.packageName}/$soundRes")
+            setDataSource(applicationContext, soundUri)
+            isLooping = kind == KIND_IMSAK // kring-kring berulang sampai dimatikan
             runCatching {
                 prepare()
                 start()
@@ -152,6 +174,11 @@ class AdhanAlarmActivity : ComponentActivity() {
         const val EXTRA_CITY = "city"
         const val EXTRA_TIME_LABEL = "time_label"
         const val EXTRA_TEST = "test"
+        const val EXTRA_KIND = "alarm_kind"
+        const val KIND_ADHAN = "adhan"
+        const val KIND_IMSAK = "imsak"
+        const val KIND_IFTAR = "iftar"
+        const val ACTION_STOP_ALARM = "com.huvana.app.action.STOP_ALARM"
 
         fun start(context: Context, prayerLabel: String, city: String, timeLabel: String, test: Boolean) {
             val intent = Intent(context, AdhanAlarmActivity::class.java).apply {
@@ -166,12 +193,29 @@ class AdhanAlarmActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Penerima tombol "Matikan" di notifikasi alarm: mematikan suara, menutup
+ * layar alarm, dan membersihkan notifikasi — bisa dipanggil kapan pun,
+ * bahkan saat layar alarm belum aktif.
+ */
+class StopAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        NotificationCenter.cancelAlarmNotifications(context)
+        val stop = Intent(context, AdhanAlarmActivity::class.java).apply {
+            action = AdhanAlarmActivity.ACTION_STOP_ALARM
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        runCatching { context.startActivity(stop) }
+    }
+}
+
 @Composable
 private fun AdhanAlarmScreen(
     prayerLabel: String,
     city: String,
     timeLabel: String,
     test: Boolean,
+    kind: String,
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -217,8 +261,13 @@ private fun AdhanAlarmScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(52.dp))
+            val kicker = when (kind) {
+                AdhanAlarmActivity.KIND_IMSAK -> "WAKTU IMSAK"
+                AdhanAlarmActivity.KIND_IFTAR -> "WAKTU BERBUKA"
+                else -> if (test) "UJI ALARM ADZAN" else "WAKTU SALAT MASUK"
+            }
             Text(
-                if (test) "UJI ALARM ADZAN" else "WAKTU SALAT MASUK",
+                kicker,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.5.sp,
@@ -277,8 +326,18 @@ private fun AdhanAlarmScreen(
                 )
             }
             Spacer(Modifier.height(14.dp))
+            val arabicLine = when (kind) {
+                AdhanAlarmActivity.KIND_IMSAK -> "أَتِمُّوا الصِّيَامَ إِلَى اللَّيْلِ"
+                AdhanAlarmActivity.KIND_IFTAR -> "أَفْطَرَ الْصَّائِمُ عِنْدَ الْفِطْرِ"
+                else -> "أَقِمِ الصَّلَاةَ"
+            }
+            val hintLine = when (kind) {
+                AdhanAlarmActivity.KIND_IMSAK -> "Selesaikan makan, lalu niatkan puasa."
+                AdhanAlarmActivity.KIND_IFTAR -> "Berbukalah sebelum salat Magrib — rizki orang berpuasa."
+                else -> "Adzan sedang diputar penuh"
+            }
             Text(
-                "أَقِمِ الصَّلَاةَ",
+                arabicLine,
                 fontSize = 30.sp,
                 fontFamily = com.huvana.app.ui.theme.ArabicFontFamily,
                 color = colors.onBackground,
@@ -289,14 +348,14 @@ private fun AdhanAlarmScreen(
 
             if (test) {
                 Text(
-                    "Beginilah tampilannya saat adzan muncul di layar kunci.",
+                    "Beginilah tampilannya saat alarm muncul di layar kunci.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             } else {
                 Text(
-                    "Adzan sedang diputar penuh",
+                    hintLine,
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center

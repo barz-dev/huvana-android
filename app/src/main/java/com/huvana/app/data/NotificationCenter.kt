@@ -34,16 +34,19 @@ enum class NotificationAccess {
  */
 object NotificationCenter {
 
-    const val REMINDER_CHANNEL_ID = "huvana_daily_reminder_v2"
-    const val UPDATE_CHANNEL_ID = "huvana_app_updates_v2"
-    const val FRIDAY_CHANNEL_ID = "huvana_friday_v2"
-    const val EVENT_CHANNEL_ID = "huvana_islamic_events_v2"
+    // Kanal v3: suara notifikasi khusus Huvana (chime sendiri, bukan bawaan
+    // sistem) + pengaturan kanal baru. ID dinaikkan karena Android mengunci
+    // pengaturan kanal setelah dibuat.
+    const val REMINDER_CHANNEL_ID = "huvana_daily_reminder_v3"
+    const val UPDATE_CHANNEL_ID = "huvana_app_updates_v3"
+    const val FRIDAY_CHANNEL_ID = "huvana_friday_v3"
+    const val EVENT_CHANNEL_ID = "huvana_islamic_events_v3"
     const val DOWNLOAD_CHANNEL_ID = "huvana_audio_downloads"
-    const val PRAYER_CHANNEL_ID = "huvana_prayer_adhan_v1"
-    const val ADHAN_ALARM_CHANNEL_ID = "huvana_adhan_alarm_v1"
-    const val PRAYER_REMINDER_CHANNEL_ID = "huvana_prayer_reminders_v2"
-    const val MISS_YOU_CHANNEL_ID = "huvana_miss_you_v2"
-    const val RESULT_CHANNEL_ID = "huvana_results_v1"
+    const val PRAYER_CHANNEL_ID = "huvana_prayer_adhan_v2"
+    const val ADHAN_ALARM_CHANNEL_ID = "huvana_adhan_alarm_v2"
+    const val PRAYER_REMINDER_CHANNEL_ID = "huvana_prayer_reminders_v3"
+    const val MISS_YOU_CHANNEL_ID = "huvana_miss_you_v3"
+    const val RESULT_CHANNEL_ID = "huvana_results_v2"
     const val VIDEO_CHANNEL_ID = "huvana_video_render_v1"
 
     private val legacyChannelIds = listOf(
@@ -52,7 +55,16 @@ object NotificationCenter {
         "huvana_friday",
         "huvana_islamic_events",
         "huvana_prayer_reminders_v1",
-        "huvana_miss_you"
+        "huvana_miss_you",
+        "huvana_daily_reminder_v2",
+        "huvana_app_updates_v2",
+        "huvana_friday_v2",
+        "huvana_islamic_events_v2",
+        "huvana_prayer_reminders_v2",
+        "huvana_miss_you_v2",
+        "huvana_results_v1",
+        "huvana_prayer_adhan_v1",
+        "huvana_adhan_alarm_v1"
     )
 
     fun createChannels(context: Context) {
@@ -95,21 +107,25 @@ object NotificationCenter {
                     },
                 NotificationChannel(DOWNLOAD_CHANNEL_ID, "Unduhan Audio", NotificationManager.IMPORTANCE_LOW)
                     .apply { description = "Progres unduhan audio offline" },
+                // Kanal adzan saat notifikasi biasa: suara adzan penuh lewat
+                // STREAM ALARM (USAGE_ALARM) — ikut volume alarm, terdengar
+                // besar, bukan dicampur volume notifikasi yang pelan.
                 NotificationChannel(PRAYER_CHANNEL_ID, "Adzan Salat", NotificationManager.IMPORTANCE_HIGH)
                     .apply {
                         description = "Suara adzan saat waktu salat masuk"
                         setSound(adhanSound(context), adhanAudioAttributes())
                         enableVibration(true)
+                        setBypassDnd(true)
                     },
-                // Kanal alarm layar penuh: SENYAP karena suara adzan diputar
-                // oleh AdhanAlarmActivity lewat stream alarm (lebih panjang,
-                // ikut volume alarm, dan tetap berbunyi di layar kunci).
-                NotificationChannel(ADHAN_ALARM_CHANNEL_ID, "Alarm Adzan Layar Penuh", NotificationManager.IMPORTANCE_HIGH)
+                // Kanal alarm layar penuh: SENYAP karena suara diputar oleh
+                // AdhanAlarmActivity lewat stream alarm.
+                NotificationChannel(ADHAN_ALARM_CHANNEL_ID, "Alarm Adzan & Imsak Layar Penuh", NotificationManager.IMPORTANCE_HIGH)
                     .apply {
-                        description = "Alarm adzan tampil penuh di layar kunci — geser ke atas untuk mematikan"
+                        description = "Alarm adzan/imsak tampil penuh di layar kunci — matikan lewat notifikasi atau geser ke atas"
                         setSound(null, null)
                         enableVibration(true)
                         enableLights(true)
+                        setBypassDnd(true)
                         lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                     },
                 NotificationChannel(
@@ -150,9 +166,11 @@ object NotificationCenter {
         )
     }
 
+    /** Suara khusus Huvana — chime lembut yang dibundel di aplikasi. */
     private fun defaultNotificationSound(context: Context): Uri =
-        runCatching { RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) }
-            .getOrDefault(Settings.System.DEFAULT_NOTIFICATION_URI)
+        runCatching {
+            Uri.parse("android.resource://${context.packageName}/${R.raw.huvana_chime}")
+        }.getOrDefault(Settings.System.DEFAULT_NOTIFICATION_URI)
 
     private fun notificationSoundAttributes(): AudioAttributes =
         AudioAttributes.Builder()
@@ -354,7 +372,8 @@ object NotificationCenter {
     /**
      * Alarm adzan layar penuh: notifikasi membawa full-screen intent yang
      * langsung membuka AdhanAlarmActivity di atas layar kunci. Saat layar
-     * terbuka dan tidak terkunci, muncul sebagai heads-up biasa.
+     * terbuka dan tidak terkunci, muncul sebagai heads-up biasa. Dapat
+     * dimatikan langsung dari tombol "Matikan" di notifikasi.
      */
     private fun notifyAdhanAlarm(
         context: Context,
@@ -362,11 +381,11 @@ object NotificationCenter {
         timeLabel: String,
         cityName: String
     ): Boolean {
-        if (access(context, ADHAN_ALARM_CHANNEL_ID) != NotificationAccess.GRANTED) return false
         val alarmIntent = Intent(context, AdhanAlarmActivity::class.java).apply {
             putExtra(AdhanAlarmActivity.EXTRA_PRAYER_LABEL, prayer.label)
             putExtra(AdhanAlarmActivity.EXTRA_CITY, cityName)
             putExtra(AdhanAlarmActivity.EXTRA_TIME_LABEL, timeLabel)
+            putExtra(AdhanAlarmActivity.EXTRA_KIND, "adhan")
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         val fullScreen = PendingIntent.getActivity(
@@ -375,8 +394,65 @@ object NotificationCenter {
             alarmIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val title = "Waktu ${prayer.label} telah masuk"
-        val text = "$cityName · ${prayer.label} pukul $timeLabel. Alarm adzan berbunyi — geser ke atas untuk mematikan."
+        return alarmNotification(
+            context = context,
+            title = "Waktu ${prayer.label} telah masuk",
+            text = "$cityName · ${prayer.label} pukul $timeLabel. Alarm adzan berbunyi — matikan dari notifikasi ini.",
+            fullScreen = fullScreen,
+            notificationId = 44_500 + prayer.ordinal
+        )
+    }
+
+    /**
+     * Notifikasi alarm Ramadan (imsak / berbuka) dengan layar alarm penuh +
+     * tombol Matikan di notifikasi — perilaku persis alarm jam weker.
+     */
+    fun notifyRamadanAlarm(
+        context: Context,
+        kind: String,
+        title: String,
+        text: String,
+        startAlarm: Boolean
+    ): Boolean {
+        createChannels(context)
+        val alarmIntent = Intent(context, AdhanAlarmActivity::class.java).apply {
+            putExtra(AdhanAlarmActivity.EXTRA_PRAYER_LABEL, if (kind == "imsak") "Imsak" else "Berbuka")
+            putExtra(AdhanAlarmActivity.EXTRA_CITY, "")
+            putExtra(AdhanAlarmActivity.EXTRA_TIME_LABEL, "")
+            putExtra(AdhanAlarmActivity.EXTRA_KIND, kind)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val fullScreen = PendingIntent.getActivity(
+            context,
+            46_500 + if (kind == "imsak") 1 else 2,
+            alarmIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return alarmNotification(
+            context = context,
+            title = title,
+            text = text,
+            fullScreen = fullScreen,
+            notificationId = 46_500 + if (kind == "imsak") 1 else 2
+        )
+    }
+
+    /** Notifikasi alarm dengan aksi MATIKAN + full-screen intent. */
+    private fun alarmNotification(
+        context: Context,
+        title: String,
+        text: String,
+        fullScreen: PendingIntent,
+        notificationId: Int
+    ): Boolean {
+        if (access(context, ADHAN_ALARM_CHANNEL_ID) != NotificationAccess.GRANTED) return false
+        val stop = PendingIntent.getBroadcast(
+            context,
+            notificationId,
+            Intent(context, StopAlarmReceiver::class.java)
+                .apply { action = AdhanAlarmActivity.ACTION_STOP_ALARM },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = NotificationCompat.Builder(context, ADHAN_ALARM_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_huvana)
             .setContentTitle(title)
@@ -385,22 +461,33 @@ object NotificationCenter {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setFullScreenIntent(fullScreen, true)
-            .setOngoing(true)
             .setContentIntent(fullScreen)
+            .setOngoing(true)
+            .addAction(R.drawable.ic_close, "Matikan", stop)
+            .setDeleteIntent(stop)
             .build()
         return runCatching {
-            NotificationManagerCompat.from(context).notify(44_500 + prayer.ordinal, notification)
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
             true
         }.getOrDefault(false)
+    }
+
+    /** Batalkan semua notifikasi alarm yang mungkin masih tertampil. */
+    fun cancelAlarmNotifications(context: Context) {
+        val nm = NotificationManagerCompat.from(context)
+        (0..5).forEach { nm.cancel(44_500 + it) }
+        nm.cancel(46_501)
+        nm.cancel(46_502)
     }
 
     private fun adhanSound(context: Context): Uri =
         Uri.parse("android.resource://${context.packageName}/${R.raw.adhan}")
 
+    /** Adzan lewat stream ALARM — volume alarm, terdengar besar seperti alarm. */
     private fun adhanAudioAttributes(): AudioAttributes =
         AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
 
     fun notifyDownload(context: Context, title: String, progress: Int, done: Boolean = false): Boolean {

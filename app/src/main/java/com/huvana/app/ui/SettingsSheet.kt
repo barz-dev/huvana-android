@@ -535,6 +535,9 @@ fun SettingsSheet(
             Spacer(Modifier.height(10.dp))
             SettingToggle("Ikuti ayat diputar", "Gulir otomatis ke ayat yang sedang dibaca", prefs.autoScrollAudio) { prefs.updateAutoScrollAudio(it) }
 
+            Spacer(Modifier.height(10.dp))
+            OfflineQuranCard(prefs = prefs)
+
             Spacer(Modifier.height(20.dp))
             SettingsSectionHeader("ADZAN & PENGINGAT", "Alarm layar penuh, izin, jam pengingat")
             Text("Izin & Pengingat", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
@@ -1205,6 +1208,82 @@ private fun ContactRow(label: String, value: String, onClick: () -> Unit) {
     }
 }
 
+
+
+/** Kartu unduhan offline Al-Qur'an: progres "invis", pindai Wi-Fi, lanjut/batal. */
+@Composable
+private fun OfflineQuranCard(prefs: com.huvana.app.data.AppPreferences) {
+    val colors = MaterialTheme.colorScheme
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var downloaded by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
+    var storage by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            downloaded = com.huvana.app.data.QuranOfflineManager.downloadedSurahCount(context)
+            storage = com.huvana.app.data.QuranOfflineManager.storageBytes(context)
+        }
+    }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                "Audio Al-Qur'an offline",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onBackground
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "Unduh otomatis di latar belakang tanpa suara & tanpa notifikasi \u2014 saat surah dibuka, murottal langsung siap offline. Berjalan pelan supaya tidak mengganggu.",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "$downloaded/114 surah tersimpan \u00b7 " +
+                    com.huvana.app.data.QuranOfflineManager.usageLabel(storage),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.primary
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SettingToggle(
+                    "Unduh otomatis",
+                    "Lanjutkan mengunduh sisa surah",
+                    prefs.quranOfflineAuto
+                ) {
+                    prefs.updateQuranOffline(auto = it)
+                    if (it) com.huvana.app.data.QuranOfflineManager.startAutoDownload(context)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SettingToggle(
+                    "Hanya Wi-Fi",
+                    "Lewati unduhan saat pakai kuota seluler",
+                    prefs.quranOfflineWifiOnly
+                ) {
+                    prefs.updateQuranOffline(wifiOnly = it)
+                    if (prefs.quranOfflineAuto) com.huvana.app.data.QuranOfflineManager.startAutoDownload(context)
+                }
+            }
+            if (prefs.quranOfflineAuto && downloaded < 114) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Antrean berjalan di latar belakang (sekitar 1 GB untuk semua surah).",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun SettingsSectionHeader(title: String, subtitle: String) {

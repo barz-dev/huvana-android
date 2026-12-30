@@ -69,6 +69,7 @@ import com.huvana.app.ui.screens.LabSheet
 import com.huvana.app.ui.screens.QuranNavigationScreen
 import com.huvana.app.ui.screens.TajweedGuideScreen
 import com.huvana.app.ui.screens.AudioDownloadsScreen
+import com.huvana.app.ui.screens.TutorialGuideScreen
 import com.huvana.app.ui.screens.FeatureCatalogScreen
 import com.huvana.app.ui.screens.HuvanaMenuActions
 import com.huvana.app.ui.screens.HuvanaMenuSheet
@@ -175,6 +176,10 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
             HuvanaOnboarding(onFinish = {
                 prefs.setOnboardingDone()
                 showOnboarding = false
+            })
+        } else if (!prefs.permissionsDone) {
+            com.huvana.app.ui.PermissionsScreen(onFinish = {
+                prefs.setPermissionsDone()
             })
         } else {
         var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -376,7 +381,17 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                     LearnScreen(
                         onBack = { navController.popBackStack() },
                         onOpenHadith = { navController.navigate("islamic-content?tab=hadith") { launchSingleTop = true } },
-                        onOpenTajweed = { navController.navigate("tajweed-guide") { launchSingleTop = true } }
+                        onOpenTajweed = { navController.navigate("tajweed-guide") { launchSingleTop = true } },
+                        onOpenTutorial = { id -> navController.navigate("tutorial/$id") { launchSingleTop = true } }
+                    )
+                }
+                composable(
+                    route = "tutorial/{id}",
+                    arguments = listOf(navArgument("id") { type = NavType.StringType })
+                ) { entry ->
+                    TutorialGuideScreen(
+                        guideId = entry.arguments?.getString("id") ?: "wudhu",
+                        onBack = { navController.popBackStack() }
                     )
                 }
                 composable("quran-navigation") { QuranNavigationScreen(

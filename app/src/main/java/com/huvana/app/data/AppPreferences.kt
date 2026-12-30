@@ -134,6 +134,26 @@ class AppPreferences(context: Context) {
     var adhanAlarmEnabled by mutableStateOf(prefs.getBoolean(KEY_ADHAN_ALARM_ENABLED, true))
         private set
 
+    /** Alarm imsak & berbuka Ramadan — hanya berbunyi selama bulan Ramadan. */
+    var ramadanImsakEnabled by mutableStateOf(prefs.getBoolean(KEY_RAMADAN_IMSAK, true))
+        private set
+    var ramadanIftarEnabled by mutableStateOf(prefs.getBoolean(KEY_RAMADAN_IFTAR, true))
+        private set
+    var ramadanAlarmScreenEnabled by mutableStateOf(prefs.getBoolean(KEY_RAMADAN_ALARM_SCREEN, true))
+        private set
+    var ramadanCountdownEnabled by mutableStateOf(prefs.getBoolean(KEY_RAMADAN_COUNTDOWN, true))
+        private set
+
+    /** Unduhan offline "invis" seluruh Al-Qur'an di latar belakang. */
+    var quranOfflineAuto by mutableStateOf(prefs.getBoolean(KEY_QURAN_OFFLINE_AUTO, true))
+        private set
+    var quranOfflineWifiOnly by mutableStateOf(prefs.getBoolean(KEY_QURAN_OFFLINE_WIFI, true))
+        private set
+    var quranOfflineProgress by mutableIntStateOf(prefs.getInt(KEY_QURAN_OFFLINE_PROGRESS, 0))
+
+    var permissionsDone by mutableStateOf(prefs.getBoolean(KEY_PERMISSIONS_DONE, false))
+        private set
+
     var worshipLog by mutableStateOf(readWorshipLog())
         private set
 
@@ -464,6 +484,45 @@ class AppPreferences(context: Context) {
     fun updateAdhanAlarmEnabled(enabled: Boolean) {
         adhanAlarmEnabled = enabled
         prefs.edit().putBoolean(KEY_ADHAN_ALARM_ENABLED, enabled).apply()
+    }
+
+    fun updateRamadanAlarms(
+        imsak: Boolean = ramadanImsakEnabled,
+        iftar: Boolean = ramadanIftarEnabled,
+        alarmScreen: Boolean = ramadanAlarmScreenEnabled
+    ) {
+        ramadanImsakEnabled = imsak
+        ramadanIftarEnabled = iftar
+        ramadanAlarmScreenEnabled = alarmScreen
+        prefs.edit()
+            .putBoolean(KEY_RAMADAN_IMSAK, imsak)
+            .putBoolean(KEY_RAMADAN_IFTAR, iftar)
+            .putBoolean(KEY_RAMADAN_ALARM_SCREEN, alarmScreen)
+            .apply()
+    }
+
+    fun updateRamadanCountdown(enabled: Boolean) {
+        ramadanCountdownEnabled = enabled
+        prefs.edit().putBoolean(KEY_RAMADAN_COUNTDOWN, enabled).apply()
+    }
+
+    fun updateQuranOffline(auto: Boolean = quranOfflineAuto, wifiOnly: Boolean = quranOfflineWifiOnly) {
+        quranOfflineAuto = auto
+        quranOfflineWifiOnly = wifiOnly
+        prefs.edit()
+            .putBoolean(KEY_QURAN_OFFLINE_AUTO, auto)
+            .putBoolean(KEY_QURAN_OFFLINE_WIFI, wifiOnly)
+            .apply()
+    }
+
+    fun updateQuranOfflineProgress(percent: Int) {
+        quranOfflineProgress = percent.coerceIn(0, 100)
+        prefs.edit().putInt(KEY_QURAN_OFFLINE_PROGRESS, quranOfflineProgress).apply()
+    }
+
+    fun setPermissionsDone() {
+        permissionsDone = true
+        prefs.edit().putBoolean(KEY_PERMISSIONS_DONE, true).apply()
     }
 
     fun isWorshipDone(id: String, date: String = todayKey()): Boolean =
@@ -1198,6 +1257,14 @@ class AppPreferences(context: Context) {
         const val KEY_ADHAN_ENABLED = "adhan_enabled"
         const val KEY_FAJR_ADHAN_ENABLED = "fajr_adhan_enabled"
         const val KEY_ADHAN_ALARM_ENABLED = "adhan_alarm_enabled"
+        const val KEY_RAMADAN_IMSAK = "ramadan_imsak_enabled"
+        const val KEY_RAMADAN_IFTAR = "ramadan_iftar_enabled"
+        const val KEY_RAMADAN_ALARM_SCREEN = "ramadan_alarm_screen"
+        const val KEY_RAMADAN_COUNTDOWN = "ramadan_countdown_enabled"
+        const val KEY_QURAN_OFFLINE_AUTO = "quran_offline_auto"
+        const val KEY_QURAN_OFFLINE_WIFI = "quran_offline_wifi_only"
+        const val KEY_QURAN_OFFLINE_PROGRESS = "quran_offline_progress"
+        const val KEY_PERMISSIONS_DONE = "permissions_done"
         const val KEY_WORSHIP_LOG = "worship_log"
         const val KEY_TASBIH_COUNT = "tasbih_count"
         const val KEY_TASBIH_TOTAL = "tasbih_total"

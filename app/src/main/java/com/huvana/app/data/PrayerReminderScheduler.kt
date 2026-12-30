@@ -152,10 +152,12 @@ class PrayerBootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED -> {
                 PrayerReminderScheduler.reschedule(context)
-                // Pulihkan juga pengingat harian dan pengingat kangen.
+                // Pulihkan juga pengingat harian, pengingat kangen, dan alarm
+                // Ramadan (imsak/berbuka — hanya selama bulan Ramadan).
                 val prefs = AppPreferences(context.applicationContext)
                 ReminderScheduler.ensureScheduled(context, prefs.reminderHour, prefs.reminderMinute)
                 InactivityReminder.ensureScheduled(context)
+                RamadanAlarmScheduler.reschedule(context)
                 HuvanaWidgetProvider.updateAll(context)
             }
         }

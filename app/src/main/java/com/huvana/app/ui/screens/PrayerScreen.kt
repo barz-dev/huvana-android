@@ -102,6 +102,7 @@ import com.huvana.app.data.PrayerCities
 import com.huvana.app.data.PrayerCity
 import com.huvana.app.data.PrayerMethod
 import com.huvana.app.data.PrayerReminderScheduler
+import com.huvana.app.data.RamadanAlarmScheduler
 import com.huvana.app.data.PrayerTimes
 import com.huvana.app.ui.components.LiquidGlass
 import kotlinx.coroutines.delay
@@ -1098,6 +1099,84 @@ private fun PrayerReminderCard(
                                         Text("Uji tampilan alarm adzan", color = colors.primary)
                                     }
                                 }
+                            }
+                        }
+                    }
+                    // Alarm Ramadan: imsak & berbuka — hanya berbunyi selama
+                    // bulan Ramadan (di luar puasa tidak ada alarm yang nyala).
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.background,
+                        border = BorderStroke(1.dp, colors.outlineVariant)
+                    ) {
+                        Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                            val isRamadan = remember {
+                                runCatching { RamadanAlarmScheduler.isRamadanNow(context) }.getOrDefault(false)
+                            }
+                            val daysLeft = remember {
+                                runCatching { RamadanAlarmScheduler.daysToRamadan(context) }.getOrNull()
+                            }
+                            Text(
+                                "Alarm Ramadan",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                if (isRamadan) "Bulan Ramadan sedang berjalan — alarm aktif"
+                                else daysLeft?.let { "Bukan bulan puasa · Ramadan tinggal $it hari" }
+                                    ?: "Bukan bulan puasa — alarm imsak/berbuka senyap",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Imsak", style = MaterialTheme.typography.labelMedium)
+                                    Text("Kring-kring 10 menit sebelum Subuh", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                }
+                                Switch(
+                                    checked = prefs.ramadanImsakEnabled,
+                                    onCheckedChange = {
+                                        prefs.updateRamadanAlarms(imsak = it)
+                                        RamadanAlarmScheduler.reschedule(context)
+                                    }
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Berbuka", style = MaterialTheme.typography.labelMedium)
+                                    Text("Bel hangat tepat saat Magrib", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                }
+                                Switch(
+                                    checked = prefs.ramadanIftarEnabled,
+                                    onCheckedChange = {
+                                        prefs.updateRamadanAlarms(iftar = it)
+                                        RamadanAlarmScheduler.reschedule(context)
+                                    }
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Layar alarm penuh", style = MaterialTheme.typography.labelMedium)
+                                    Text("Muncul di atas layar kunci ala jam alarm", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                }
+                                Switch(
+                                    checked = prefs.ramadanAlarmScreenEnabled,
+                                    onCheckedChange = { prefs.updateRamadanAlarms(alarmScreen = it) }
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Hitung mundur Ramadan", style = MaterialTheme.typography.labelMedium)
+                                    Text("Kabar \"Ramadan tinggal X hari\" saat mendekati", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                }
+                                Switch(
+                                    checked = prefs.ramadanCountdownEnabled,
+                                    onCheckedChange = {
+                                        prefs.updateRamadanCountdown(it)
+                                        if (it) RamadanAlarmScheduler.checkCountdownNow(context)
+                                    }
+                                )
                             }
                         }
                     }

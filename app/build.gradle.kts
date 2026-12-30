@@ -14,8 +14,8 @@ android {
         applicationId = "com.huvana.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.10.0"
+        versionCode = 14
+        versionName = "1.00.00"
 
         vectorDrawables {
             useSupportLibrary = true

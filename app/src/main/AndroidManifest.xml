@@ -84,6 +84,18 @@
         </receiver>
 
         <receiver
+            android:name=".data.RamadanAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.huvana.app.action.RAMADAN_ALARM" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".data.StopAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".data.PrayerBootReceiver"
             android:exported="false">
             <intent-filter>

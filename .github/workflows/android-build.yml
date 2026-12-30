@@ -82,15 +82,16 @@ jobs:
           printf '%s\n' \
             "**Unduh:** [Huvana-v${VERSION}-android.apk](../../releases/download/${TAG}/Huvana-v${VERSION}-android.apk)" \
             "" \
-            "**Pembaruan besar v0.10.0:**" \
-            "- Logo baru masjid & bulan sabit (2 warna) — menggantikan maskot chibi" \
-            "- Hub Belajar baru: panduan Fiqih (wudu, shalat, puasa, zakat, haji, jenazah), Iqra (28 huruf hijaiyah, harakat, 6 tahapan), 42 Hadis Arbain Nawawi, dan Kisah 25 Nabi — offline" \
-            "- Dock navigasi 6 tab: Beranda, Cari, Belajar, Studio, Ibadah, Menu" \
-            "- Tombol kembali kini aman dari status bar di semua layar" \
-            "- Kontak developer dengan logo resmi (WhatsApp, Telegram, TikTok, GitHub) + halaman Dokumentasi & FAQ offline" \
-            "- Tiap gaya visual kini punya bentuk berbeda: sudut, dekorasi latar, dan dock bawaan ikut berubah" \
-            "- Api Semangat 3D konsisten di Home & Aktivitas; teks kartu Belajar lebih jelas" \
-            "- Lab Uji Coba: menu diagnostik terpisah (tes notifikasi, alarm, suara, getar, info perangkat)" \
+            "**Pembaruan besar v1.00.00:**" \
+            "- Logo maskot chibi baca Al-Qur'an kembali — ikon launcher baru, kontras di tema gelap & terang" \
+            "- Alarm adzan SEBESAR alarm weker: volume alarm, adzan Makkah jernih, matikan langsung dari notifikasi" \
+            "- Alarm imsak (kring-kring) & berbuka (bel) — HANYA aktif di bulan Ramadan; bug alarm nyala di luar puasa diperbaiki" \
+            "- Hitung mundur Ramadan otomatis saat mendekati bulan puasa" \
+            "- Audio Al-Qur'an 114 surah terunduh OTOMATIS di latar belakang (senyap, via Wi-Fi) — murottal siap offline" \
+            "- Izin sekali-jalan: notifikasi, alarm tepat, layar penuh, tembus DND, baterai — satu layar rapi" \
+            "- Panduan Wudhu & Shalat BERGAMBAR: ilustrasi kartun, foto bisa di-zoom, bacaan bisa didengarkan + arti" \
+            "- Materi baru: Rukun Islam & Iman, Tauhid, Cara Masuk Islam, Akhlak & Toleransi — bersumber Al-Qur'an/hadits" \
+            "- Teks Belajar tidak lagi tenggelam di bawah dock navigasi (diperbaiki semua tab)" \
             "" \
             "**Tetap dijaga:**" \
             "- Semua konten keagamaan selalu menyertakan sumber yang dapat diverifikasi" \

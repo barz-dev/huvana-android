@@ -18,6 +18,8 @@ import com.huvana.app.data.AppUpdateWorker
 import com.huvana.app.data.InactivityReminder
 import com.huvana.app.data.NotificationCenter
 import com.huvana.app.data.PrayerReminderScheduler
+import com.huvana.app.data.QuranOfflineManager
+import com.huvana.app.data.RamadanAlarmScheduler
 import com.huvana.app.data.ReminderScheduler
 import com.huvana.app.data.IslamicReminderScheduler
 import com.huvana.app.ui.HuvanaApp
@@ -44,6 +46,14 @@ class MainActivity : ComponentActivity() {
         InactivityReminder.ensureScheduled(this)
         NotificationCenter.createChannels(this)
         PrayerReminderScheduler.reschedule(this)
+        // Alarm imsak & berbuka: otomatis hanya aktif di bulan Ramadan
+        // (di luar Ramadan tidak ada alarm yang dijadwalkan sama sekali).
+        RamadanAlarmScheduler.reschedule(this)
+        RamadanAlarmScheduler.scheduleCountdownCheck(this)
+        RamadanAlarmScheduler.checkCountdownNow(this)
+        // Unduhan offline Al-Qur'an "invis": berjalan di latar belakang,
+        // tanpa suara, tanpa notifikasi berisik — audio siap sebelum dibutuhkan.
+        QuranOfflineManager.startAutoDownload(this)
         AppUpdateWorker.schedule(this)
         // Pengingat harian selalu aktif (bawaan aplikasi): jadwal dipasang
         // tanpa memandang flag lama.

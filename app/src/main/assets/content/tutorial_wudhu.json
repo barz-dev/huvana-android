@@ -1,0 +1,69 @@
+{
+ "id": "wudhu",
+ "title": "Panduan Wudhu Bergambar",
+ "subtitle": "Wudhu shahih langkah demi langkah",
+ "hero": "tutorials/wudhu_hero.webp",
+ "intro": "Wudhu adalah cara menghilangkan hadas kecil sebelum salat. Panduan ini menurut rukun wudu madzhab Syafi'i yang juga dipraktikkan umat Islam Indonesia. Ketuk gambar untuk memperbesar.",
+ "source": "Rukun wudu: QS Al-Maidah (5): 6; rincian fiqih madzhab Syafi'i. Doa setelah wudhu: HR Muslim no. 234.",
+ "steps": [
+  {
+   "n": 1,
+   "title": "Niat",
+   "text": "Berniat dalam hati membasuh hadas kecil karena Allah Ta'ala. Niat cukup di hati, tidak wajib diucapkan dengan lisan.",
+   "image": "tutorials/wudhu_anak_3d.webp",
+   "tip": "Mulai dengan membaca Bismillah (sunah)."
+  },
+  {
+   "n": 2,
+   "title": "Membasuh kedua telapak tangan",
+   "text": "Basuh kedua telapak tangan hingga bersih, tiga kali. Tangan kanan lebih dahulu. Gunakan tangan kiri untuk membersihkan bagian antara jari ketika menyiram air.",
+   "image": "tutorials/wudhu_steps_12.webp"
+  },
+  {
+   "n": 3,
+   "title": "Berkumur (madmadhah)",
+   "text": "Masukkan air ke mulut lalu bilas, tiga kali. Gunakan air secukupnya agar tidak tersedak.",
+   "image": "tutorials/wudhu_steps_kartun.webp"
+  },
+  {
+   "n": 4,
+   "title": "Menghidung (istinsyaq)",
+   "text": "Masukkan air sedikit ke hidung lalu keluarkan kembali, tiga kali. Anggap segar, jangan terlalu dalam agar tidak tercekik.",
+   "image": "tutorials/wudhu_steps_kartun.webp"
+  },
+  {
+   "n": 5,
+   "title": "Membasuh wajah",
+   "text": "Basuh seluruh wajah: dari tempat tumbuh rambut di dahi sampai bawah dagu, dan dari daun telinga kanan ke kiri. Tiga kali.",
+   "image": "tutorials/wudhu_steps_12.webp"
+  },
+  {
+   "n": 6,
+   "title": "Membasuh tangan sampai siku",
+   "text": "Basuh tangan kanan sampai siku (ikut siku) tiga kali, lalu tangan kiri sampai siku tiga kali.",
+   "image": "tutorials/wudhu_steps_12.webp"
+  },
+  {
+   "n": 7,
+   "title": "Mengusap kepala",
+   "text": "Usap sebagian kepala (minimal seperempat bagian depan) dengan air, sekali. Termasuk bagian dalam telinga bila air tersisa.",
+   "image": "tutorials/wudhu_steps_kartun.webp"
+  },
+  {
+   "n": 8,
+   "title": "Membasuh kaki sampai mata kaki",
+   "text": "Basuh kaki kanan sampai mata kaki tiga kali, lalu kaki kiri tiga kali. Pastikan sela-sela jari ikut terbasuh.",
+   "image": "tutorials/wudhu_kaki_doa.webp"
+  },
+  {
+   "n": 9,
+   "title": "Doa Setelah Wudhu",
+   "arabic": "أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ. اللَّهُمَّ اجْعَلْنِي مِنَ التَّوَّابِينَ، وَاجْعَلْنِي مِنَ الْمُتَطَهِّرِينَ، سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ",
+   "latin": "Asyhadu alla ilaha illallah wahdahu la syarika lah, wa asyhadu anna Muhammadan 'abduhu wa rasuluh. Allahummaj'alni minat-tawwabin, waj'alni minal-mutatahhirin, subhanakallahumma wa bihamdik, asyhadu alla ilaha illa anta, astaghfiruka wa atubu ilaik.",
+   "text": "Aku bersaksi tiada Tuhan selain Allah Yang Maha Esa, tiada sekutu bagi-Nya, dan aku bersaksi bahwa Muhammad adalah hamba dan utusan-Nya. Ya Allah, jadikanlah aku termasuk orang yang bertobat dan orang yang suci. Maha Suci Engkau ya Allah dengan segala puji bagi-Mu, aku bersaksi tiada Tuhan selain Engkau, aku memohon ampun dan bertaubat kepada-Mu.",
+   "image": "tutorials/wudhu_kaki_doa.webp",
+   "tip": "Doa ini diriwayatkan Muslim no. 234 (lafadz ringkasnya). Membacanya saat wudhu membuat pintu-pintu surga dibukakan."
+  }
+ ],
+ "note": "Sumber fiqih: madzhab Syafi'i (mengikuti praktik umum di Indonesia). Untuk keputusan praktik sehari-hari, konsultasikan dengan ulama atau kiyai setempat."
+}

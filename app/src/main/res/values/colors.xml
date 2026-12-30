@@ -2,7 +2,7 @@
 <resources>
     <color name="splash_bg">#F7F3EA</color>
     <color name="window_bg">#F7F3EA</color>
-    <color name="ic_launcher_background">#E3A455</color>
+    <color name="ic_launcher_background">#0B120E</color>
     <color name="widget_surface">#FDFBF5</color>
     <color name="widget_text">#1C1812</color>
     <color name="widget_muted">#6B6252</color>
