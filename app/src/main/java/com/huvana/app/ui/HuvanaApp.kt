@@ -62,6 +62,7 @@ import com.huvana.app.ui.screens.ReaderScreen
 import com.huvana.app.ui.screens.SearchScreen
 import com.huvana.app.ui.screens.MemorizationScreen
 import com.huvana.app.ui.screens.IslamicContentScreen
+import com.huvana.app.ui.screens.LearnScreen
 import com.huvana.app.ui.screens.QuranNavigationScreen
 import com.huvana.app.ui.screens.TajweedGuideScreen
 import com.huvana.app.ui.screens.AudioDownloadsScreen
@@ -206,6 +207,7 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
             openLyricVideo = { navController.navigate("lyric-video") { launchSingleTop = true } },
             openAudioDownloads = { navController.navigate("audio-downloads") { launchSingleTop = true } },
             openTajweed = { navController.navigate("tajweed-guide") { launchSingleTop = true } },
+            openLearn = { navController.navigate("learn") { launchSingleTop = true } },
             openBookmarks = { navController.navigate("bookmarks") { launchSingleTop = true } },
             openNotes = { navController.navigate("notes") { launchSingleTop = true } },
             openProgress = { navController.navigate("progress") { launchSingleTop = true } },
@@ -349,7 +351,25 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                     )
                 }
                 composable("memorization") { MemorizationScreen(prefs, audioPlayer) { navController.popBackStack() } }
-                composable("islamic-content") { IslamicContentScreen(prefs) { navController.popBackStack() } }
+                composable(
+                    route = "islamic-content?tab={tab}",
+                    arguments = listOf(navArgument("tab") {
+                        type = NavType.StringType
+                        defaultValue = "dua"
+                    })
+                ) { entry ->
+                    IslamicContentScreen(
+                        prefs = prefs,
+                        initialTab = entry.arguments?.getString("tab") ?: "dua"
+                    ) { navController.popBackStack() }
+                }
+                composable("learn") {
+                    LearnScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenHadith = { navController.navigate("islamic-content?tab=hadith") { launchSingleTop = true } },
+                        onOpenTajweed = { navController.navigate("tajweed-guide") { launchSingleTop = true } }
+                    )
+                }
                 composable("quran-navigation") { QuranNavigationScreen(
                     onBack = { navController.popBackStack() },
                     onOpenAyah = { s, a -> navController.navigate("reader/$s?ayah=$a") },
@@ -420,7 +440,7 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
             }
 
             // Dock navigasi global — mengambang di atas konten pada rute utama.
-            val dockRoutes = setOf("home", "search", "ibadah", "tasbih", "feature-catalog")
+            val dockRoutes = setOf("home", "search", "learn", "ibadah", "tasbih", "feature-catalog")
             if (currentRoute in dockRoutes) {
                 val remainingWorship = (9 - prefs.worshipCount()).coerceIn(0, 9)
                 HuvanaDock(
@@ -428,6 +448,7 @@ fun HuvanaApp(prefs: AppPreferences, updateRequestKey: Int = 0, navRequestKey: I
                     items = listOf(
                         HuvanaDockItem(R.drawable.ic_home, "Beranda", selected = currentRoute == "home") { navigateTab("home") },
                         HuvanaDockItem(R.drawable.ic_search, "Cari", selected = currentRoute == "search") { navigateTab("search") },
+                        HuvanaDockItem(R.drawable.ic_book_open, "Belajar", selected = currentRoute == "learn") { navigateTab("learn") },
                         HuvanaDockItem(R.drawable.ic_video, "Studio", selected = currentRoute?.startsWith("lyric-video") == true) { navigateTab("lyric-video") },
                         HuvanaDockItem(R.drawable.ic_moon, "Ibadah", selected = currentRoute == "ibadah", badge = remainingWorship) { navigateTab("ibadah") },
                         HuvanaDockItem(R.drawable.ic_menu, "Menu", selected = false) { menuOpen = true }

@@ -1,0 +1,59 @@
+{
+  "letters": [
+    {"ar": "ا", "name": "Alif", "latin": "alif"},
+    {"ar": "ب", "name": "Ba", "latin": "ba"},
+    {"ar": "ت", "name": "Ta", "latin": "ta"},
+    {"ar": "ث", "name": "Tsa", "latin": "tsa"},
+    {"ar": "ج", "name": "Jim", "latin": "jim"},
+    {"ar": "ح", "name": "Ha", "latin": "ḥā"},
+    {"ar": "خ", "name": "Kha", "latin": "khā"},
+    {"ar": "د", "name": "Dal", "latin": "dal"},
+    {"ar": "ذ", "name": "Dzal", "latin": "dzal"},
+    {"ar": "ر", "name": "Ra", "latin": "rā"},
+    {"ar": "ز", "name": "Za", "latin": "zā"},
+    {"ar": "س", "name": "Sin", "latin": "sīn"},
+    {"ar": "ش", "name": "Syin", "latin": "syīn"},
+    {"ar": "ص", "name": "Shad", "latin": "ṣād"},
+    {"ar": "ض", "name": "Dhad", "latin": "ḍād"},
+    {"ar": "ط", "name": "Tha", "latin": "ṭā"},
+    {"ar": "ظ", "name": "Zha", "latin": "ẓā"},
+    {"ar": "ع", "name": "Ain", "latin": "'ain"},
+    {"ar": "غ", "name": "Ghain", "latin": "ġain"},
+    {"ar": "ف", "name": "Fa", "latin": "fā"},
+    {"ar": "ق", "name": "Qaf", "latin": "qāf"},
+    {"ar": "ك", "name": "Kaf", "latin": "kāf"},
+    {"ar": "ل", "name": "Lam", "latin": "lām"},
+    {"ar": "م", "name": "Mim", "latin": "mīm"},
+    {"ar": "ن", "name": "Nun", "latin": "nūn"},
+    {"ar": "و", "name": "Wawu", "latin": "wāw"},
+    {"ar": "ه", "name": "Ha", "latin": "hā'"},
+    {"ar": "ي", "name": "Ya", "latin": "yā"}
+  ],
+  "harakat": [
+    {"ar": "بَ", "name": "Fathah", "latin": "ba", "sound": "a", "desc": "Garis kecil di atas huruf; suara pendek 'a'."},
+    {"ar": "بِ", "name": "Kasrah", "latin": "bi", "sound": "i", "desc": "Garis kecil di bawah huruf; suara pendek 'i'."},
+    {"ar": "بُ", "name": "Dhammah", "latin": "bu", "sound": "u", "desc": "Lingkaran kecil di atas huruf; suara pendek 'u'."},
+    {"ar": "بْ", "name": "Sukun", "latin": "b", "sound": "–", "desc": "Tanda kecil di atas huruf; huruf dibaca tanpa vokal."},
+    {"ar": "بّ", "name": "Syaddah", "latin": "bba", "sound": "dobel", "desc": "Huruf dibaca ganda (ditekan)."},
+    {"ar": "بً", "name": "Tanwin fathah", "latin": "ban", "sound": "an", "desc": "Dua garis di atas huruf; dibaca 'an'."},
+    {"ar": "بٍ", "name": "Tanwin kasrah", "latin": "bin", "sound": "in", "desc": "Dua garis di bawah huruf; dibaca 'in'."},
+    {"ar": "بٌ", "name": "Tanwin dhammah", "latin": "bun", "sound": "un", "desc": "Dua lingkaran kecil di atas huruf; dibaca 'un'."},
+    {"ar": "بَا", "name": "Mad thabi'i", "latin": "bā", "sound": "ā", "desc": "Fathah bertemu alif; suara 'a' dipanjangkan."}
+  ],
+  "stages": [
+    {"title": "Iqra 1", "desc": "Mengenal bentuk 28 huruf hijaiyah dan cara membacanya."},
+    {"title": "Iqra 2", "desc": "Huruf bertemu harakat: fathah, kasrah, dhammah, sukun, dan syaddah."},
+    {"title": "Iqra 3", "desc": "Membaca kata: gabungan huruf dengan harakat, mulai kata pendek."},
+    {"title": "Iqra 4", "desc": "Tanwin, mad, dan tanda waqaf (berhenti)."},
+    {"title": "Iqra 5", "desc": "Tajwid dasar: nun sukun, mim sukun, dan qalqalah."},
+    {"title": "Iqra 6", "desc": "Latihan membaca ayat-ayat pendek dengan lancar dan tartil."}
+  ],
+  "words": [
+    {"ar": "بِسْمِ", "latin": "bismi", "meaning": "dengan nama"},
+    {"ar": "اللَّهِ", "latin": "illāhi", "meaning": "Allah"},
+    {"ar": "رَبِّ", "latin": "rabbi", "meaning": "Tuhan"},
+    {"ar": "الْعَالَمِينَ", "latin": "al-'ālamīn", "meaning": "semesta"},
+    {"ar": "الرَّحْمَنِ", "latin": "ar-raḥmāni", "meaning": "Maha Pengasih"},
+    {"ar": "نَعْبُدُ", "latin": "na'budu", "meaning": "kami menyembah"}
+  ]
+}

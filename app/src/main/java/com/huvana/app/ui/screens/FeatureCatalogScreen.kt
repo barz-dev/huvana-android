@@ -180,7 +180,9 @@ private val catalogCategories = listOf(
             "Kumpulan Doa", "Hadis", "Kumpulan Dzikir", "Asmaul Husna", "99 Nama Allah",
             "Kisah Nabi", "Kisah Rasul", "Sejarah Islam", "Peristiwa Hijriah", "Panduan Ramadan",
             "Amalan Sunnah", "Doa Para Nabi", "Panduan Salat", "Panduan Wudu", "Panduan Tayamum",
-            "Panduan Puasa", "Panduan Zakat", "Panduan Haji dan Umrah"
+            "Panduan Puasa", "Panduan Zakat", "Panduan Haji dan Umrah", "Panduan Fiqih Lengkap",
+            "Belajar Iqra", "28 Huruf Hijaiyah", "Harakat & Tanda Baca", "Hadis Arbain Nawawi 42",
+            "Kisah 25 Nabi"
         )
     ),
     CatalogCategory(

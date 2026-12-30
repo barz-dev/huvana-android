@@ -2,7 +2,7 @@
 
 Source code aplikasi Android Huvana: Al-Qur'an digital untuk membaca dengan tenang, mendengarkan murottal, dan menjaga ritme mengaji.
 
-Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangkan dari basis kode Quriva (MIT) dengan identitas baru: maskot chibi bulan berpeci "Vana" (2 warna), 10 gaya visual, Mode Lirik ala pemutar musik, dan 8 widget beranda.
+Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangkan dari basis kode Quriva (MIT) dengan identitas baru: logo masjid & bulan sabit (2 warna), 10 gaya visual, hub Belajar (fiqih, iqra, hadis, kisah nabi), Mode Lirik ala pemutar musik, dan 8 widget beranda.
 
 ## Status
 
@@ -13,6 +13,15 @@ Huvana adalah aplikasi native Android (Kotlin + Jetpack Compose) yang dikembangk
 | CI | Build otomatis (APK + AAB) di setiap push, hasil sebagai artifact GitHub Actions |
 
 ## Fitur
+
+### Pembaruan besar v0.9.0
+
+- **Logo baru: masjid & bulan sabit** — menggantikan maskot chibi; siluet masjid (kubah, dua menara, pintu gerbang) dipeluk bulan sabit dengan bintang, dua warna (tinta & amber), lengkap dengan ikon launcher adaptif, monokrom, ikon statusbar vektor, dan artwork onboarding
+- **Hub Belajar (baru)**: tab dock baru "Belajar" berisi panduan **Fiqih** (7 bab: thaharah/wudu/tayamum/mandi wajib, shalat & 13 rukun & niat & rawatib, puasa, zakat, haji & umrah, jenazah — langkah bernomor), **Iqra** (28 huruf hijaiyah, harakat & tanda baca, 6 tahapan belajar, kata latihan), **Hadis** (42 Arbain Nawawi lengkap), dan **Kisah 25 Nabi** — semuanya offline, tanpa iklan
+- **Navigasi 6 tab**: dock kini berisi Beranda, Cari, **Belajar**, Studio, Ibadah, Menu — tetap dengan 5 gaya (pil geser, ikon melebar, titik, tombol tengah, dok mengapung)
+- **Perbaikan tombol kembali**: semua tombol "<" / tutup kini otomatis memberi jarak dari status bar (safe area) di 18+ layar
+- **Kontak developer di Pengaturan**: WhatsApp, Telegram, TikTok, dan GitHub bisa dibuka langsung dari seksi Tentang Aplikasi
+- Katalog "Jelajah Fitur" diperbarui dengan entri panduan fiqih, belajar Iqra, hadis Arbain, dan kisah nabi
 
 ### Pembaruan besar v0.8.0
 

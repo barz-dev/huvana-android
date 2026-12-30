@@ -74,17 +74,25 @@ import com.huvana.app.model.IslamicContentItem
 import com.huvana.app.ui.components.LiquidGlass
 import com.huvana.app.ui.theme.ArabicFontFamily
 
-private enum class ContentTab(val label: String) {
-    DUA("Doa & Dzikir"),
-    ASMA("Asmaul Husna"),
-    HADITH("Arbain")
+private enum class ContentTab(val label: String, val key: String) {
+    DUA("Doa & Dzikir", "dua"),
+    ASMA("Asmaul Husna", "asma"),
+    HADITH("Arbain", "hadith");
+
+    companion object {
+        fun fromKey(key: String?): ContentTab = entries.firstOrNull { it.key == key } ?: DUA
+    }
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
+fun IslamicContentScreen(
+    prefs: AppPreferences,
+    initialTab: String = "dua",
+    onBack: () -> Unit
+) {
     val context = LocalContext.current
-    var tab by remember { mutableStateOf(ContentTab.DUA) }
+    var tab by remember { mutableStateOf(ContentTab.fromKey(initialTab)) }
     var query by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
     var selectedDua by remember { mutableStateOf<IslamicContentItem?>(null) }

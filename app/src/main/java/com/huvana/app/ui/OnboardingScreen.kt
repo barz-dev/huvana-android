@@ -40,7 +40,7 @@ private data class OnboardingPage(
 private val OnboardingPages = listOf(
     OnboardingPage(
         "Halo, gua Huvana",
-        "Al-Qur'an, murottal, dan pengingat yang nggak ngebebani. Nggak perlu akun, nggak perlu setup panjang. Buka, baca, kelar."
+        "Al-Qur'an, murottal, pengingat, panduan fiqih, Iqra, hadis, dan kisah nabi — semua lengkap dalam satu aplikasi. Buka, baca, kelar."
     ),
     OnboardingPage(
         "Baca sambil dengerin",
@@ -73,7 +73,7 @@ fun HuvanaOnboarding(onFinish: () -> Unit) {
                     verticalArrangement = Arrangement.Center
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.chibi_onboarding),
+                        painter = painterResource(R.drawable.logo_onboarding),
                         contentDescription = null,
                         modifier = Modifier.size(190.dp)
                     )

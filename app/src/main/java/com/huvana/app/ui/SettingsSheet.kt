@@ -19,6 +19,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -878,6 +879,26 @@ fun SettingsSheet(
                     AboutRow("Pembuat", "Barz")
                     Spacer(Modifier.height(10.dp))
                     Text(
+                        "KONTAK DEVELOPER",
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 1.4.sp,
+                        color = colors.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ContactRow("WhatsApp", "+62 858-8704-7505") {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/6285887047505")))
+                    }
+                    ContactRow("Telegram", "@top1boysss") {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/top1boysss")))
+                    }
+                    ContactRow("TikTok", "@barzwlee") {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/@barzwlee")))
+                    }
+                    ContactRow("GitHub", "barz-dev/huvana-android") {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/barz-dev/huvana-android")))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
                         "Aplikasi Al-Qur'an untuk membaca dengan tenang, mendengarkan murottal, dan menjaga ritme mengaji dengan Timer Ngaji.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
@@ -1112,6 +1133,22 @@ fun SettingsSheet(
         )
     }
 
+}
+
+@Composable
+private fun ContactRow(label: String, value: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodySmall, color = colors.primary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    }
 }
 
 @Composable

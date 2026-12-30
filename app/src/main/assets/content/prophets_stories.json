@@ -1,0 +1,152 @@
+[
+  {
+    "name": "Nabi Adam",
+    "title": "Manusia pertama",
+    "story": "Adam AS adalah manusia pertama yang diciptakan Allah dari tanah, lalu diturunkan ke bumi bersama Hawa setelah memakan buah yang dilarang. Ia menjadi manusia pertama yang menerima wahyu dan dipercaya memakmurkan bumi.",
+    "lesson": "Setelah khilaf, bertaubat dan kembali kepada Allah adalah jalan yang benar."
+  },
+  {
+    "name": "Nabi Idris",
+    "title": "Nabi yang diangkat ke langit",
+    "story": "Idris AS adalah nabi yang dianugerahi ilmu dan hikmah; ia mengajarkan cara menulis serta tekun beribadah. Allah mengangkatnya ke tempat yang tinggi sebagai kemuliaan baginya.",
+    "lesson": "Ilmu yang disertai takwa mengangkat derajat manusia."
+  },
+  {
+    "name": "Nabi Nuh",
+    "title": "Nabi yang sabar berdakwah",
+    "story": "Nuh AS berdakwah kepada kaumnya selama beratus-ratus tahun, namun hanya sedikit yang beriman. Atas perintah Allah, ia membuat bahtera untuk menyelamatkan kaum beriman dari banjir besar.",
+    "lesson": "Kesabaran dalam kebenaran tidak pernah sia-sia."
+  },
+  {
+    "name": "Nabi Hud",
+    "title": "Diutus kepada kaum 'Aad",
+    "story": "Hud AS diutus kepada kaum 'Aad yang sombong dengan kekuatan fisik mereka dan menyembah berhala. Ia menyeru kepada tauhid, namun kaumnya menolak, lalu ditimpa angin yang sangat kencang.",
+    "lesson": "Kesombongan menjauhkan manusia dari kebenaran."
+  },
+  {
+    "name": "Nabi Shaleh",
+    "title": "Diutus kepada kaum Tsamud",
+    "story": "Shaleh AS diutus kepada kaum Tsamud yang dipenuhi keajaiban berupa unta betina dari batu. Kaumnya kemudian menyembelih unta tersebut melanggar larangan Allah sehingga dibinasakan.",
+    "lesson": "Menolak tanda kebesaran Allah berakibat kebinasaan."
+  },
+  {
+    "name": "Nabi Ibrahim",
+    "title": "Khalilullah, kekasih Allah",
+    "story": "Ibrahim AS diuji dengan perintah yang berat: dibakar hidup-hidup, meninggalkan keluarga, lalu diperintahkan menyembelih putranya Ismail. Semua dilaluinya dengan kesabaran, hingga dinamakan kekasih Allah.",
+    "lesson": "Ketaatan yang sesungguhnya lahir dari kecintaan kepada Allah."
+  },
+  {
+    "name": "Nabi Luth",
+    "title": "Nabi yang tinggal di Sodom",
+    "story": "Luth AS diutus kepada kaum Sodom yang melakukan perbuatan keji. Ia menasihati mereka, namun ditolak; Allah lalu menyelamatkan Luth beserta keluarga yang beriman dan membalikkan negeri kaumnya.",
+    "lesson": "Nasihat kebenaran wajib disampaikan walau tidak disukai."
+  },
+  {
+    "name": "Nabi Ismail",
+    "title": "Anak yang sabar",
+    "story": "Ismail AS adalah putra Ibrahim yang rela disembelih demi memenuhi perintah Allah, lalu Allah menggantinya dengan seekor sembelihan yang besar. Bersama ayahnya, ia membangun pondasi Ka'bah.",
+    "lesson": "Kepatuhan seorang anak adalah kemuliaan."
+  },
+  {
+    "name": "Nabi Ishaq",
+    "title": "Anak yang diberkahi",
+    "story": "Ishaq AS lahir dari doa Ibrahim di masa tua. Dari keturunannya lahirlah kaum Bani Israil yang kemudian diutus para nabi seperti Yaqub, Yusuf, dan Musa.",
+    "lesson": "Doa orang tua adalah kekuatan besar bagi anak keturunannya."
+  },
+  {
+    "name": "Nabi Yaqub",
+    "title": "Israel, ayah para nabi",
+    "story": "Yaqub AS dianugerahi dua belas putra, salah satunya Yusuf. Ia pernah kehilangan penglihatan karena bersedih, lalu sembuh ketika baju Yusuf diusapkan ke wajahnya.",
+    "lesson": "Sabar dalam kepedihan, rindu, dan harapan kepada Allah."
+  },
+  {
+    "name": "Nabi Yusuf",
+    "title": "Nabi yang dirindu",
+    "story": "Yusuf AS dibuang ke sumur oleh saudaranya, dijual sebagai budak, lalu difitnah hingga dipenjara. Dalam penjara ia berdakwah, hingga akhirnya menjadi pembesar Mesir dan menyatukan kembali keluarganya.",
+    "lesson": "Pemurah Allah mampu mengubah penderitaan menjadi kemuliaan."
+  },
+  {
+    "name": "Nabi Ayyub",
+    "title": "Simbol kesabaran",
+    "story": "Ayyub AS diberi harta dan anak yang banyak, lalu diuji dengan penyakit dan kehilangan. Ia tetap sabar, tidak pernah berkeluh kesah, hingga Allah mengembalikan seluruh kenikmatannya berlipat ganda.",
+    "lesson": "Sabar sejati tidak menghapus rahmat Allah."
+  },
+  {
+    "name": "Nabi Syu'aib",
+    "title": "Penceramah para nabi",
+    "story": "Syu'aib AS diutus kepada penduduk Madyan yang curang dalam takaran timbangan. Ia menyeru agar jujur dalam berdagang, namun kaumnya menolak sehingga ditimpa azab berupa suara yang mengguntur.",
+    "lesson": "Kejujuran adalah pilar keberkahan dalam muamalah."
+  },
+  {
+    "name": "Nabi Musa",
+    "title": "Nabi yang berbicara langsung dengan Allah",
+    "story": "Musa AS diperintahkan menantang Fir'aun yang zalim. Bersama kaumnya ia menyeberangi laut yang terbelah, lalu menerima Taurat di Gunung Sinai. Ia berdakwah dengan banyak mukjizat.",
+    "lesson": "Keberanian yang dibarengi tawakkal mampu mengalahkan kezaliman."
+  },
+  {
+    "name": "Nabi Harun",
+    "title": "Saudara Musa",
+    "story": "Harun AS diangkat menjadi nabi pendamping Musa agar ia lebih kuat dalam menghadapi Fir'aun. Ia berbicara dengan tutur kata yang lemah lembut.",
+    "lesson": "Saudara seiman adalah penguat dalam perjuangan."
+  },
+  {
+    "name": "Nabi Zulkifli",
+    "title": "Nabi yang menepati janji",
+    "story": "Zulkifli AS dikenal selalu menepati janji. Ia memimpin kaumnya dengan adil dan tegak di atas kebenaran sampai akhir hayatnya.",
+    "lesson": "Amanah dan janji adalah mahkota seorang pemimpin."
+  },
+  {
+    "name": "Nabi Daud",
+    "title": "Nabi yang menerima Zabur",
+    "story": "Daud AS membunuh Jalut dengan izin Allah, lalu dianugerahi kerajaan dan kitab Zabur. Ia adalah nabi yang bijaksana dalam menyelesaikan perkara dan tekun bertasbih.",
+    "lesson": "Kekuatan tanpa hikmah tidak cukup; bertasbih menenteramkan hati."
+  },
+  {
+    "name": "Nabi Sulaiman",
+    "title": "Raja yang berbicara dengan hewan",
+    "story": "Sulaiman AS mewarisi kerajaan Daud dan dianugerahi kemampuan memahami bahasa hewan serta mengendalikan angin. Ia memimpin dengan adil dan tetap bersyukur.",
+    "lesson": "Kekuasaan adalah amanah yang harus disertai rasa syukur."
+  },
+  {
+    "name": "Nabi Ilyas",
+    "title": "Nabi yang berdiri sendirian",
+    "story": "Ilyas AS menyeru kaumnya untuk berhenti menyembah berhala Ba'al dan hanya menyembah Allah. Ia tegak meskipun kaumnya menentang.",
+    "lesson": "Keberanian berdiri sendirian dalam kebenaran adalah kemuliaan."
+  },
+  {
+    "name": "Nabi Ilyasa",
+    "title": "Penerus dakwah Ilyas",
+    "story": "Ilyasa AS meneruskan dakwah Ilyas AS kepada kaumnya. Ia diberi kekuatan dan hikmah dalam menegakkan kalimat tauhid.",
+    "lesson": "Perjuangan yang benar selalu punya penerus."
+  },
+  {
+    "name": "Nabi Yunus",
+    "title": "Nabi yang ditelan ikan",
+    "story": "Yunus AS meninggalkan kaumnya karena marah, lalu ditelan ikan besar di laut gelap. Di dalam perut ikan ia berzikir dan bertaubat, hingga Allah menyelamatkannya.",
+    "lesson": "Zikir dan taubat membalikkan keadaan dari gelap menuju terang."
+  },
+  {
+    "name": "Nabi Zakaria",
+    "title": "Nabi yang berdoa di usia tua",
+    "story": "Zakaria AS berdoa kepada Allah agar dianugerahi keturunan di usia senja. Allah mengabulkan doanya dengan anak bernama Yahya, meskipun istrinya mandul.",
+    "lesson": "Tidak ada doa yang mustahil bagi Allah."
+  },
+  {
+    "name": "Nabi Yahya",
+    "title": "Nabi yang bijak sejak muda",
+    "story": "Yahya AS dianugerahi hikmah dan kesucian sejak kecil. Ia berdakwah dengan lemah lembut dan menjadi pembela kebenaran hingga akhir hayatnya.",
+    "lesson": "Kesucian diri dan keberanian berkata benar sejak muda."
+  },
+  {
+    "name": "Nabi Isa",
+    "title": "Al-Masih, Roh dan Kalimat Allah",
+    "story": "Isa AS lahir dari Maryam tanpa ayah, berbicara saat masih bayi, dan menyembuhkan orang sakit dengan izin Allah. Ia menyeru kepada tauhid dan diangkat ke langit tanpa dibunuh.",
+    "lesson": "Setiap mukjizat adalah tanda kekuasaan Allah, bukan milik nabi."
+  },
+  {
+    "name": "Nabi Muhammad",
+    "title": "Penutup para nabi",
+    "story": "Muhammad ﷺ diutus sebagai rahmat bagi semesta. Ia menyampaikan Al-Qur'an, membangun masyarakat Madinah dengan adil, dan meninggal dalam keadaan Islam. Teladan beliau berlaku hingga akhir zaman.",
+    "lesson": "Cintai Rasulullah berarti mengikuti akhlak dan sunnahnya."
+  }
+]

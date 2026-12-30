@@ -53,6 +53,7 @@ class HuvanaMenuActions(
     val openLyricVideo: () -> Unit,
     val openAudioDownloads: () -> Unit,
     val openTajweed: () -> Unit,
+    val openLearn: () -> Unit,
     val openBookmarks: () -> Unit,
     val openNotes: () -> Unit,
     val openProgress: () -> Unit,
@@ -92,6 +93,7 @@ fun HuvanaMenuSheet(
             MenuEntry("Hari Jumat", "Al-Kahf dan amalan", R.drawable.ic_notification, actions.openFriday)
         ),
         "Belajar & studio" to listOf(
+            MenuEntry("Belajar", "Fiqih, Iqra, hadis, kisah nabi", R.drawable.ic_book_open, actions.openLearn),
             MenuEntry("Verse Studio", "Bikin video ayat + terjemahan", R.drawable.ic_video, actions.openLyricVideo),
             MenuEntry("Audio offline", "Unduh surah atau juz", R.drawable.ic_headphones, actions.openAudioDownloads),
             MenuEntry("Panduan tajwid", "Warna dan latihan", R.drawable.ic_tune, actions.openTajweed)
