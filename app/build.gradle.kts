@@ -1,4 +1,3 @@
-import java.util.Base64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -99,22 +98,3 @@ dependencies {
 }
 
 
-// Ikon launcher & artwork disimpan sebagai base64 teks di icons-b64/ agar bisa
-// dikelola sebagai teks; tugas ini men-decodenya ke res/ sebelum setiap build.
-val decodeIconAssets by tasks.registering {
-    val srcDir = layout.projectDirectory.dir("icons-b64")
-    val resDir = layout.projectDirectory.dir("src/main/res")
-    doLast {
-        val src = srcDir.asFile
-        if (!src.isDirectory) return@doLast
-        src.listFiles()?.filter { it.extension == "b64" }?.forEach { f ->
-            val name = f.name.removeSuffix(".b64")
-            val resFolder = name.substringBefore("__")
-            val fileName = name.substringAfter("__")
-            val out = resDir.file("$resFolder/$fileName").asFile
-            out.parentFile.mkdirs()
-            out.writeBytes(Base64.getDecoder().decode(f.readText().trim()))
-        }
-    }
-}
-tasks.named("preBuild") { dependsOn(decodeIconAssets) }
