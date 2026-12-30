@@ -17,7 +17,7 @@ jobs:
 
       - name: Apply v0.9.0 source patch
         run: |
-          curl -fsSL "${{ secrets.PATCH_URL_V090 || 'https://PATCH_PLACEHOLDER' }}" -o /tmp/patch.tgz
+          curl -fsSL "${{ secrets.PATCH_URL_V090 || 'https://huvana-patch-vur0.zai-ai.site/huvana-v090-patch.tgz' }}" -o /tmp/patch.tgz
           tar xzf /tmp/patch.tgz -C .
           echo "patch applied:" && ls app/src/main/assets/content/
 
